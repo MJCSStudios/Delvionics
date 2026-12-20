@@ -1,0 +1,11 @@
+# Shared ripgrep exclusions, including when this folder is not a Git checkout.
+# For deliberate generated-output diagnostics, search a specific path with rg --no-ignore.
+**/bin/
+**/obj/
+artifacts/
+**/node_modules/
+.vs/
+.git/
+**/TestResults/
+**/coverage/
+*.log
