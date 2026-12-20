@@ -1,4 +1,4 @@
-name: Draft Windows release
+name: Publish Windows release
 on:
   push:
     tags: ['v*']
@@ -33,7 +33,7 @@ jobs:
       - name: Package portable Windows release
         shell: pwsh
         run: tools/package-release.ps1
-      - name: Create draft release
+      - name: Upload assets and publish release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,3 +44,6 @@ jobs:
           $assets = (Get-ChildItem artifacts/release -File).FullName
           gh release upload $env:RELEASE_TAG @assets
           if ($LASTEXITCODE -ne 0) { throw 'Could not upload release assets. The release remains a draft.' }
+          # Publish only after every asset has uploaded successfully.
+          gh release edit $env:RELEASE_TAG --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish release. The uploaded assets remain in the draft.' }
