@@ -73,9 +73,15 @@ public sealed class GameClient : IGameClient
             TelemetryMapper mapper = new();
             using AsyncServerStreamingCall<TelemetryStreamResponse> stream = service.TelemetryStream(
                 new TelemetryStreamRequest(), Options(cancellationToken, streamingCall: true));
+            ulong? lastSequence = null;
             await foreach (TelemetryStreamResponse frame in stream.ResponseStream.ReadAllAsync(cancellationToken))
             {
+                // A resent frame does not refresh the relay's freshness deadline.
+                // Keep this per stream so reconnecting accepts the first sequence, including zero.
+                FrameHeader header = frame.Header ?? throw new InvalidDataException("Expected a telemetry header.");
+                if (lastSequence == header.Sequence) continue;
                 DeckState sample = mapper.Map(frame, actions);
+                lastSequence = header.Sequence;
                 // Only a valid first sample enables actions. The externally visible array
                 // is separate from the server-side allowlist.
                 allowed = names;

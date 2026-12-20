@@ -2,7 +2,7 @@
 // Delvionics service worker: app shell only.
 // Telemetry (/state), actions (/action), pairing (/pair), enrollment (/remember, /forget), any request with
 // credentials and every other path go straight to the network and are never stored. The shell holds no secrets.
-const CACHE = 'delvionics-shell-v6';
+const CACHE = 'delvionics-shell-v7';
 const SHELL = [
   '/',
   '/deck.css',
@@ -62,13 +62,15 @@ self.addEventListener('fetch', (event) => {
 // Network first so a companion update is picked up immediately. The cache only answers when the PC is unreachable.
 async function networkFirst(request) {
   const key = new URL(request.url).pathname;
-  const cache = await caches.open(CACHE);
+  // Storage may be unavailable or full. It must never block a usable network response.
+  const cache = await caches.open(CACHE).catch(() => null);
   try {
     const response = await fetch(request, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
-    if (response.ok && response.type === 'basic' && !response.redirected) await cache.put(key, response.clone());
+    if (cache && response.ok && response.type === 'basic' && !response.redirected)
+      await cache.put(key, response.clone()).catch(() => {});
     return response;
   } catch {
-    const cached = await cache.match(key);
+    const cached = await cache?.match(key).catch(() => undefined);
     return cached || Response.error();
   }
 }

@@ -8,6 +8,7 @@ body {
   font: 0.9375rem Arial,
     sans-serif;
   color-scheme: dark;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --c: #54e3da;
   --mut: #91a8b6;
   --line: #253641;
@@ -296,7 +297,7 @@ nav {
   bottom: 0;
   width: 100%;
   border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 nav button {
   flex: 1;
@@ -491,7 +492,7 @@ output:empty {
 }
 
 main {
-  padding-bottom: 85px;
+  padding-bottom: calc(85px + var(--safe-bottom));
 }
 @media (min-width: 741px) and (max-height: 830px) {
   .title {
@@ -512,7 +513,7 @@ main {
 }
 @media (max-width: 740px) {
   main {
-    padding-bottom: 70px;
+    padding-bottom: calc(70px + var(--safe-bottom));
   }
   .mode {
     padding: 9px 0;
@@ -602,7 +603,7 @@ dialog .remember input { width:20px; height:20px; accent-color:var(--c) }
 /* Installed app: respect notches and home indicators when there is no browser chrome. */
 @media (display-mode: standalone) {
   header { padding-top: env(safe-area-inset-top) }
-  nav { padding-bottom: env(safe-area-inset-bottom) }
+  nav { padding-bottom: var(--safe-bottom) }
 }
 
 /* Custom tab: operator-chosen action tiles and their edit list. */

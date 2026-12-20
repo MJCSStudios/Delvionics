@@ -174,6 +174,17 @@ async function layoutEditor(page, width) {
   await page.waitForSelector('.dw-grid .dw-action:enabled');
   assert.match(await page.locator('.dw-grid').textContent(), /Taxi lights/);
   await shot('layout-saved');
+  // Simulate a phone home-indicator inset at both responsive widths.
+  await page.evaluate(() => document.body.style.setProperty('--safe-bottom', '34px'));
+  const bottomPadding = await page.locator('main').evaluate(el => parseFloat(getComputedStyle(el).paddingBottom));
+  assert.equal(bottomPadding, (width <= 740 ? 70 : 85) + 34);
+  assert.equal(await page.locator('nav').evaluate(el => parseFloat(getComputedStyle(el).paddingBottom)), 34);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  assert.ok(await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('.dw-grid > *')];
+    return Math.max(...tiles.map(tile => tile.getBoundingClientRect().bottom)) <= document.querySelector('nav').getBoundingClientRect().top;
+  }), 'last saved-layout tile must scroll clear of navigation with a safe-area inset');
+  await page.evaluate(() => document.body.style.removeProperty('--safe-bottom'));
   await page.click('#layout-edit');
   await page.click('#ed-cancel');
   assert.deepEqual(post,['/layout']);
@@ -196,11 +207,24 @@ async function layoutEditor(page, width) {
       if (width === 390) {
         await page.goto(new URL(process.env.TEST_URL).origin);
         await page.fill("#pair", process.env.TEST_PIN);
+        await page.uncheck("#remember");
         await page.click("dialog form button");
       } else {
         await page.goto(process.env.TEST_URL);
       }
       await page.waitForSelector('[data-action="v_lights"]:enabled');
+      if (width === 390) {
+        // Temporary pairing includes a device-name input before the action search field.
+        await page.click('#settings');
+        assert.ok(await page.locator('#device input').inputValue());
+        assert.ok(await page.locator('#actions option').count() > 0);
+        await page.fill('input[type=search]', 'not-an-action');
+        assert.equal(await page.locator('#actions option').count(), 0);
+        await page.fill('input[type=search]', 'lights');
+        assert.equal(await page.inputValue('#actions'), 'v_lights');
+        await page.locator('#device button').click();
+        await page.waitForSelector('dialog', {state:'hidden'});
+      }
       const cookie = (await page.context().cookies()).find(c => c.name === "__Host-MJCS.StarDeck");
       assert.ok(cookie && cookie.httpOnly && cookie.secure && cookie.sameSite === "Strict" && cookie.expires > Date.now()/1000);
       await page.reload();
