@@ -22,9 +22,9 @@ internal sealed class ReleaseUpdates(HttpClient client, string directory)
         settings = next;
     }
 
-    /// <summary>Throttle background attempts, including failures, to once per day.</summary>
+    /// <summary>Throttle background attempts, including failures, to once every six hours.</summary>
     internal bool IsDue(DateTimeOffset now) => Automatic &&
-        (settings.LastAttempt is null || now - settings.LastAttempt.Value >= TimeSpan.FromDays(1));
+        (settings.LastAttempt is null || now - settings.LastAttempt.Value >= TimeSpan.FromHours(6));
 
     /// <summary>Read bounded public metadata from the fixed repository with normal HTTPS validation.</summary>
     internal async Task<UpdateResult> CheckAsync(bool manual, CancellationToken cancellationToken = default)

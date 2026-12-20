@@ -59,7 +59,7 @@ internal sealed class StatusForm : Form
     private readonly List<(DeviceInfo Device, TextView Seen, Artwork Dot)> deviceRows = [];
 
     private readonly DeckToggle startupBox = new("Start with Windows");
-    private readonly DeckToggle automaticUpdates = new("Check daily for updates");
+    private readonly DeckToggle automaticUpdates = new("Check every 6 hours for updates");
     private readonly DeckButton checkUpdates = new("Check for updates");
     private readonly DeckButton viewRelease = new("View release") { Enabled = false };
     private readonly TextView updateNote = new("Automatic checks are off. No check has been made.", 15, color: Theme.Muted, wrap: true);

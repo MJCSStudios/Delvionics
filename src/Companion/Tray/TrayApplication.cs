@@ -62,7 +62,7 @@ internal sealed class TrayApplication : ApplicationContext
         form.UpdateCheckRequested += (_, _) => _ = CheckUpdatesAsync(true);
         form.AutomaticUpdatesToggled += (_, enabled) => SetAutomaticUpdates(enabled);
         form.ViewReleaseRequested += (_, _) => OpenRelease();
-        form.SetUpdates(updates.Automatic, updates.Automatic ? "Daily update checks are enabled." : updateMessage, false);
+        form.SetUpdates(updates.Automatic, updates.Automatic ? "Update checks every 6 hours are enabled." : updateMessage, false);
         form.SetNetwork(network);
         if (warning is not null)
             form.SetMessage(warning, Theme.Warning);
@@ -347,7 +347,7 @@ internal sealed class TrayApplication : ApplicationContext
         try
         {
             updates.SetAutomatic(enabled);
-            updateMessage = enabled ? "Daily update checks are enabled." : "Automatic checks are off.";
+            updateMessage = enabled ? "Update checks every 6 hours are enabled." : "Automatic checks are off.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

@@ -20,7 +20,7 @@ The bare EXE embeds the MIT license, third-party notices and existing dependency
 
 Releases are unsigned until the maintainer obtains an Authenticode code-signing identity. Do not commit signing keys. If signing is introduced, sign the EXE in a protected release job **before** ZIP creation and checksum generation, verify the signature, and then upload the assets. Checksums are integrity checks, not proof of publisher identity.
 
-The tray offers manual update checks and opt-in daily checks against the fixed MJCSStudios/Delvionics GitHub release endpoint. Automatic checks default to off. They display a stable release link; users choose when to download and replace the EXE. No GitHub token or telemetry is sent. Failures leave the dashboard running. Quit the tray before replacement, keep the same installation path, and retain the old EXE for rollback. Per-user settings, CA identity and remembered devices are independent of the installed EXE.
+The tray offers manual update checks and opt-in checks every 6 hours against the fixed MJCSStudios/Delvionics GitHub release endpoint. Automatic checks default to off. They display a stable release link; users choose when to download and replace the EXE. No GitHub token or telemetry is sent. Failures leave the dashboard running. Quit the tray before replacement, keep the same installation path, and retain the old EXE for rollback. Per-user settings, CA identity and remembered devices are independent of the installed EXE.
 
 An automatic replacement updater is deferred until releases have publisher authentication, tested rollback and a separate replacement process. No automatic installer is shipped in this version.
 

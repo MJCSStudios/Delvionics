@@ -118,7 +118,7 @@ Publish source from the repository, and distribute portable builds separately th
 
 ## Updates and release builds
 
-The current application version appears under **Settings → About & updates**. Select **Check for updates**, or use the tray menu. Optional daily checks are off by default. Checking contacts GitHub with your public IP address and app version; no game data or pairing credentials are sent. A newer stable version offers **View release**.
+The current application version appears under **Settings → About & updates**. Select **Check for updates**, or use the tray menu. Optional checks every 6 hours are off by default. Checking contacts GitHub with your public IP address and app version; no game data or pairing credentials are sent. A newer stable version offers **View release**.
 
 <img src="docs/images/tray-updates.png" alt="Tray version and optional update checks mockup" width="320">
 

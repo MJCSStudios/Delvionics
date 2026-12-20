@@ -28,7 +28,7 @@ public sealed class UpdateTests
 
     /// <summary>Check bounded responses and persisted update preferences with an isolated fixture.</summary>
     [Fact]
-    public async Task OptInAndDailyThrottlePersistAcrossRestarts()
+    public async Task OptInAndSixHourThrottlePersistAcrossRestarts()
     {
         using Fixture fixture = new(HttpStatusCode.OK, "{\"tag_name\":\"v0.2.0\",\"draft\":false,\"prerelease\":false}");
         ReleaseUpdates updates = new(fixture.Client, fixture.Directory);
@@ -46,7 +46,9 @@ public sealed class UpdateTests
         Assert.Equal(1, fixture.Handler.Calls);
         await restarted.CheckAsync(true);
         Assert.Equal(2, fixture.Handler.Calls);
-        Assert.True(restarted.IsDue(DateTimeOffset.UtcNow.AddDays(2)));
+        DateTimeOffset lastAttempt = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(fixture.Directory, "updates.json"))).GetProperty("LastAttempt").GetDateTimeOffset();
+        Assert.False(restarted.IsDue(lastAttempt.AddHours(6).AddTicks(-1)));
+        Assert.True(restarted.IsDue(lastAttempt.AddHours(6)));
     }
 
     /// <summary>Validate release metadata and failure handling without external requests.</summary>
