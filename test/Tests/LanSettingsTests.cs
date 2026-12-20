@@ -63,14 +63,15 @@ public sealed class LanSettingsTests
         Assert.Equal(adapter.Addresses.Prepend(IPAddress.Loopback), LanSettings.Addresses(adapter.Name));
     });
 
-    /// <summary>Check the deployed settings and discover listeners without contacting the game.</summary>
+    /// <summary>Optional local settings may select an adapter; a clean installation stays on loopback.</summary>
     [Fact]
     public void InstalledAdapter()
     {
         string directory = AppContext.BaseDirectory;
-        Assert.True(File.Exists(Path.Combine(directory, "lan.json")));
+        bool hasLocalSettings = File.Exists(Path.Combine(directory, "lan.json"));
         IPAddress[] listeners = LanSettings.Resolve([], directory);
         Assert.Contains(IPAddress.Loopback, listeners);
+        if (!hasLocalSettings) Assert.Equal(IPAddress.Loopback, Assert.Single(listeners));
         Assert.All(listeners, address => Assert.True(PairingSession.IsPrivate(address)));
         if (Environment.GetEnvironmentVariable("DELVIONICS_TEST_LAN") is string expected)
             Assert.Equal(new[] { IPAddress.Loopback, IPAddress.Parse(expected) }, listeners);
