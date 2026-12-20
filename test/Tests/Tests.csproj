@@ -7,7 +7,8 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
-    <None Update="browser.cjs;pwa.test.cjs;screenshots.cjs" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="browser.cjs;pwa.test.cjs;screenshots.cjs;publish.test.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../tools/publish-pc.ps1" Link="publish-pc.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

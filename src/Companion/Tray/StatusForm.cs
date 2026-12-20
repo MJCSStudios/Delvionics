@@ -479,7 +479,7 @@ internal sealed class StatusForm : Form
             FirewallState.Allowed => ("Windows Firewall allows Delvionics on private networks.", Theme.Muted),
             FirewallState.PublicNetwork => ("The firewall rule is in place, but Windows treats your network as Public. Set it to Private in " +
                 "Windows Settings → Network & internet, and only for a network you trust.", Theme.Warning),
-            FirewallState.Blocked => ("Windows Firewall is blocking Delvionics, so phones cannot connect. Windows will ask for administrator permission.", Theme.Warning),
+            FirewallState.Blocked => ("An existing firewall rule blocks Delvionics. Review it in Windows Firewall with Advanced Security. Delvionics will not disable it.", Theme.Warning),
             FirewallState.NotAllowed => ("Phones may not connect until Delvionics is allowed. Opens TCP 7443 for this app only, to devices on your private network. " +
                 "Windows will ask for administrator permission.", Theme.Muted),
             _ => ("Firewall status is not available for this copy.", Theme.Muted)
@@ -888,10 +888,10 @@ internal sealed class StatusForm : Form
             SetMessage("Use up to 40 letters, numbers, spaces or ._()-", Theme.Warning);
             return false;
         }
-        bool changed = Guard(() => runtime.Devices.Rename(device.Id, name));
-        SetMessage(changed ? "Name updated." : "This browser is no longer remembered.", changed ? Theme.Accent : Theme.Warning);
+        bool? changed = Guard(() => runtime.Devices.Rename(device.Id, name));
+        if (changed is not null) SetMessage(changed.Value ? "Name updated." : "This browser is no longer remembered.", changed.Value ? Theme.Accent : Theme.Warning);
         RefreshDevices(force: true);
-        return changed;
+        return changed == true;
     }
 
     /// <summary>Revoke a browser after confirmation, using its stable ID rather than its position.</summary>
@@ -899,10 +899,10 @@ internal sealed class StatusForm : Form
     {
         if (Find(id) is not { } device) return false;
         if (!confirm($"Revoke access for {DeviceLabels.Display(device)}? This deletes its layout. It must pair again.")) return false;
-        bool revoked = Guard(() => runtime.Devices.Revoke(device.Id));
-        SetMessage(revoked ? "Access revoked. This browser must pair again." : "This browser is no longer remembered.", Theme.Accent);
+        bool? revoked = Guard(() => runtime.Devices.Revoke(device.Id));
+        if (revoked is not null) SetMessage(revoked.Value ? "Access revoked. This browser must pair again." : "This browser is no longer remembered.", Theme.Accent);
         RefreshDevices(force: true);
-        return revoked;
+        return revoked == true;
     }
 
     /// <summary>Revoke every remembered browser after confirmation. Temporary tabs are unaffected.</summary>
@@ -911,14 +911,14 @@ internal sealed class StatusForm : Form
         if (runtime.Devices.List().Length == 0) return false;
         if (!confirm("Revoke access for all remembered browsers? This deletes their layouts. Each must pair again. " +
                 "Temporary tabs and the current QR link stay valid until Delvionics quits.")) return false;
-        bool done = Guard(() =>
+        bool? done = Guard(() =>
         {
             runtime.Devices.RevokeAll();
             return true;
         });
-        if (done) SetMessage("All remembered browsers must pair again.", Theme.Accent);
+        if (done == true) SetMessage("All remembered browsers must pair again.", Theme.Accent);
         RefreshDevices(force: true);
-        return done;
+        return done == true;
     }
 
     private DeviceInfo? Find(Guid id) => runtime.Devices.List().FirstOrDefault(device => device.Id == id);
@@ -1011,7 +1011,7 @@ internal sealed class StatusForm : Form
         }
     }
 
-    private bool Guard(Func<bool> change)
+    private bool? Guard(Func<bool> change)
     {
         try
         {
@@ -1020,7 +1020,7 @@ internal sealed class StatusForm : Form
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             SetMessage("Could not update the device list. Check file permissions and try again.", Theme.Danger);
-            return false;
+            return null;
         }
     }
 

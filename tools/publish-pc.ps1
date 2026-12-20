@@ -26,17 +26,33 @@ if ($running.Count -gt 0) {
 # dotnet publish overwrites these with the copies in src/Companion. Keep the operator's versions.
 $keep = Join-Path ([IO.Path]::GetTempPath()) ("delvionics-settings-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $keep | Out-Null
+$publishStarted = $false
 try {
     foreach ($file in 'lan.json', 'game-path.txt') {
         $source = Join-Path $out $file
-        if (Test-Path $source) { Copy-Item $source $keep }
+        if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $keep }
     }
+    $publishStarted = $true
     dotnet publish (Join-Path $root 'src\Companion') -c Release -o $out --nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
-    Get-ChildItem $keep | Copy-Item -Destination $out -Force
 }
 finally {
-    Remove-Item $keep -Recurse -Force
+    if ($publishStarted) {
+        try {
+            foreach ($saved in Get-ChildItem -LiteralPath $keep -File) {
+                Copy-Item -LiteralPath $saved.FullName -Destination $out -Force
+            }
+        }
+        catch {
+            Write-Warning "Could not restore local settings. Recovery copies are retained at $keep"
+            throw
+        }
+    }
+    $resolved = [IO.Path]::GetFullPath($keep)
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+    if (!$resolved.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
+        [IO.Path]::GetFileName($resolved) -notlike 'delvionics-settings-*') { throw 'Invalid backup cleanup path.' }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 
 Copy-Item (Join-Path $root 'README.md') $out -Force
