@@ -367,9 +367,29 @@ public sealed class GameTests
         Assert.Equal(string.Empty, GameClient.Clean(null));
     }
 
+    /// <summary>Only newly built frames refresh freshness; each replacement stream accepts its first sequence.</summary>
+    [Fact]
+    public async Task SkipsResentFramesAndResetsSequenceOnReconnect()
+    {
+        GamePeer peer = new(TriggerGameActionStatus.Ok) { Sequences = [0, 0, 1, 1, 2, 2] };
+        using GameClient client = new("sample", peer);
+        for (int session = 0; session < 2; session++)
+        {
+            int received = 0;
+            await foreach (DeckState sample in client.StreamAsync(default))
+            {
+                Assert.True(sample.Connected);
+                received++;
+            }
+            Assert.Equal(3, received);
+            Assert.False((await client.TriggerAsync("v_lights", default)).Success);
+        }
+    }
+
     private sealed class GamePeer(TriggerGameActionStatus status) : HttpMessageHandler
     {
         internal int Calls { get; private set; }
+        internal ulong[]? Sequences { get; init; }
         internal bool Unauthorized { get; init; }
         internal bool FailAction { get; init; }
 
@@ -408,9 +428,19 @@ public sealed class GameTests
                     throw new InvalidOperationException("Unexpected RPC.");
             }
 
-            byte[] bytes = new byte[message.CalculateSize() + 5];
-            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1), bytes.Length - 5);
-            message.WriteTo(bytes.AsSpan(5));
+            IMessage[] messages = request.RequestUri.AbsolutePath.EndsWith("/TelemetryStream", StringComparison.Ordinal)
+                && Sequences is not null
+                ? Sequences.Select(sequence => { TelemetryStreamResponse frame = Sample(); frame.Header.Sequence = sequence; return (IMessage)frame; }).ToArray()
+                : [message];
+            using MemoryStream payloadStream = new();
+            foreach (IMessage item in messages)
+            {
+                byte[] framed = new byte[item.CalculateSize() + 5];
+                BinaryPrimitives.WriteInt32BigEndian(framed.AsSpan(1), framed.Length - 5);
+                item.WriteTo(framed.AsSpan(5));
+                payloadStream.Write(framed);
+            }
+            byte[] bytes = payloadStream.ToArray();
             HttpResponseMessage response = new(HttpStatusCode.OK)
             {
                 Version = HttpVersion.Version20,

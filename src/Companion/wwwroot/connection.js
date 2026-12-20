@@ -282,7 +282,7 @@ let paired = false;
                     <select id="actions"></select><button type="button">Send once</button></form>`,
         );
         const select = area.querySelector('select');
-        const filter = area.querySelector('input');
+        const filter = area.querySelector('form input[type=search]');
         const send = area.querySelector('form button');
         const names = sample.actions;
         filter.oninput = () => {

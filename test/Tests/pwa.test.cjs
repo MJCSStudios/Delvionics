@@ -23,6 +23,7 @@ function worker() {
   const handlers = {};
   const stores = new Map();
   let offline = false;
+  let storageFailure = null;
   let status = 200;
   const fetched = [];
   class LocalRequest extends Request {
@@ -42,11 +43,15 @@ function worker() {
     return basic('live ' + url.pathname, status);
   };
   const open = async (name) => {
+    if (storageFailure === 'open') throw Error('storage unavailable');
     if (!stores.has(name)) stores.set(name, new Map());
     const store = stores.get(name);
     const key = (request) => new URL(typeof request === 'string' ? request : request.url, ORIGIN).pathname;
     return {
-      put: async (request, response) => store.set(key(request), await response.text()),
+      put: async (request, response) => {
+        if (storageFailure === 'put') throw Error('quota exceeded');
+        store.set(key(request), await response.text());
+      },
       match: async (request) => (store.has(key(request)) ? new Response(store.get(key(request))) : undefined),
       addAll: async (requests) => {
         for (const request of requests) {
@@ -90,6 +95,7 @@ function worker() {
     fetched,
     run,
     request: (url, init) => new LocalRequest(url, init),
+    setStorageFailure: (value) => (storageFailure = value),
     setOffline: (value) => (offline = value),
     setStatus: (value) => (status = value),
   };
@@ -98,7 +104,7 @@ function worker() {
 test('install precaches only the public shell without cookies', async () => {
   const sw = worker();
   await sw.run('install');
-  const keys = [...sw.stores.get('delvionics-shell-v6').keys()].sort();
+  const keys = [...sw.stores.get('delvionics-shell-v7').keys()].sort();
   assert.deepEqual(keys, [
     '/', '/accessibility.css', '/accessibility.js', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
     '/icons/icon-512.png', '/icons/maskable-512.png', '/layouts.js', '/manifest.webmanifest', '/render.js', '/widgets.css', '/widgets.js',
@@ -134,7 +140,7 @@ test('shell is network first, cached on success, served from cache offline', asy
   const sw = worker();
   let event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
-  assert.equal(sw.stores.get('delvionics-shell-v6').get('/deck.css'), 'live /deck.css');
+  assert.equal(sw.stores.get('delvionics-shell-v7').get('/deck.css'), 'live /deck.css');
   sw.setOffline(true);
   event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
@@ -142,21 +148,33 @@ test('shell is network first, cached on success, served from cache offline', asy
   assert.equal((await event.response).type, 'error', 'uncached shell offline is a network error');
 });
 
+test('storage failures preserve a successful network response', async () => {
+  for (const failure of ['open', 'put']) {
+    for (const hasOldCache of [false, true]) {
+      const sw = worker();
+      if (hasOldCache) sw.stores.set('delvionics-shell-v7', new Map([['/deck.css', 'old shell']]));
+      sw.setStorageFailure(failure);
+      const event = await sw.run('fetch', { request: sw.request('/deck.css') });
+      assert.equal(await (await event.response).text(), 'live /deck.css');
+    }
+  }
+});
+
 test('failed responses are never cached', async () => {
   const sw = worker();
   sw.setStatus(401);
   const event = await sw.run('fetch', { request: sw.request('/app.js') });
   assert.equal((await event.response).status, 401);
-  assert.equal(sw.stores.get('delvionics-shell-v6').has('/app.js'), false);
+  assert.equal(sw.stores.get('delvionics-shell-v7').has('/app.js'), false);
 });
 
 test('activate removes old Delvionics caches only', async () => {
   const sw = worker();
   sw.stores.set('stardeck-shell-v1', new Map());
   sw.stores.set('unrelated', new Map());
-  sw.stores.set('delvionics-shell-v6', new Map());
+  sw.stores.set('delvionics-shell-v7', new Map());
   await sw.run('activate');
-  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v6', 'unrelated']);
+  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v7', 'unrelated']);
 });
 
 // ---------- Wake lock ----------
