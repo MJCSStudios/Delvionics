@@ -74,18 +74,18 @@
       },
       "Microsoft.Extensions.FileProviders.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "WWHxijbd/fCZ6axCg3W7OdNwyxUF/iaY9zATcGFrORNhLsVHNcrJfmV6ka4zF5Pv+zS8uOsxzVP39WrkQYG1lg==",
+        "resolved": "11.0.1",
+        "contentHash": "VDaQcup3yB36H7Yn9hfc6zwY1fWNNk/3rwNUpe/AzrvBUDTlIGVhsepzJkQe9iuHMwAZKjMkLrE3T+H34qr6eQ==",
         "dependencies": {
-          "Microsoft.Extensions.Primitives": "10.0.16"
+          "Microsoft.Extensions.Primitives": "11.0.1"
         }
       },
       "Microsoft.Extensions.FileProviders.Embedded": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "Kx5ke3JdFktlIqtKzIHeuAIlKTP+QJYsDwuuaLWh8/9pam7w/yTtO+KvMnGEVorzl6vd/ObhZ6oxmSXAc/cpDw==",
+        "resolved": "11.0.1",
+        "contentHash": "iiqUlqfvNvw+Dhin9W/J3DjvM/FY6raSM4N/AtgbOzTU5PJ3h4b439wZcwyB7s+De6bv5VYti/xpJ5oNUwCjcw==",
         "dependencies": {
-          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16"
+          "Microsoft.Extensions.FileProviders.Abstractions": "11.0.1"
         }
       },
       "Microsoft.Extensions.Logging.Abstractions": {
@@ -98,8 +98,8 @@
       },
       "Microsoft.Extensions.Primitives": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "AsbSnJ2d+0jNwsFl5ifd1L69l0NHk7vyT7cE1nANIblfny2+RRftIoCGEQ7ZmPchgVWKgNbzPa1nPGXO5/AYGA=="
+        "resolved": "11.0.1",
+        "contentHash": "zaBYNedf9nbR/cezCxCbkvAanHcvonSnqZLnp0NbcxrRF4QrweXNVcJdzYgDdy17GjB8hu3D4sMWb0IOw+lh4Q=="
       },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
@@ -167,7 +167,7 @@
         "dependencies": {
           "Core": "[0.1.0, )",
           "MJCS.Delvionics.Game": "[0.1.0, )",
-          "Microsoft.Extensions.FileProviders.Embedded": "[10.0.16, )",
+          "Microsoft.Extensions.FileProviders.Embedded": "[11.0.1, )",
           "QRCoder": "[1.9.0, )"
         }
       },
