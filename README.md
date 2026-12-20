@@ -126,7 +126,7 @@ Offline errors leave the dashboard working. See [security and privacy details](S
 
 To upgrade, download the release, quit Delvionics from the tray, and replace the EXE in the same folder. Per-user settings and saved pairing identities remain in place. Keep the previous EXE for rollback. Updates are not installed automatically. Builds are unsigned; checksums establish file integrity, not publisher identity.
 
-[Build and release instructions](docs/Releasing.md) describe Windows CI, locked dependencies, version tags, draft releases, packaging and signing prerequisites. Public ZIPs include documentation and license notices. The bare EXE embeds the license texts in **Settings → Licences and notices**.
+[Build and release instructions](docs/Releasing.md) describe Windows CI, locked dependencies, version tags, automatic releases after successful tests and asset uploads, packaging and signing prerequisites. Public ZIPs include documentation and license notices. The bare EXE embeds the license texts in **Settings → Licences and notices**.
 
 ## Accessibility
 
