@@ -1,0 +1,72 @@
+'use strict';
+// Delvionics service worker: app shell only.
+// Telemetry (/state), actions (/action), pairing (/pair), enrollment (/remember, /forget), any request with
+// credentials and every other path go straight to the network and are never stored. The shell holds no secrets.
+const CACHE = 'delvionics-shell-v5';
+const SHELL = [
+  '/',
+  '/deck.css',
+  '/editor.css',
+  '/editor.js',
+  '/layouts.js',
+  '/widgets.css',
+  '/widgets.js',
+  '/app.js',
+  '/custom.js',
+  '/render.js',
+  '/connection.js',
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/maskable-512.png',
+  '/icons/apple-touch-icon.png',
+];
+const allowed = new Set(SHELL);
+const TIMEOUT = 4000;
+
+// Only same-origin GETs for an exact shell path, without query or Authorization header, are eligible.
+function cacheable(request) {
+  if (request.method !== 'GET') return false;
+  if (request.headers.has('Authorization')) return false;
+  const url = new URL(request.url);
+  return url.origin === self.location.origin && !url.search && allowed.has(url.pathname);
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      // Fetch without cookies. The shell is public and must not depend on a device credential.
+      .then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: 'no-store', credentials: 'omit' }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => (key.startsWith('delvionics-') || key.startsWith('stardeck-shell-')) && key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  // Returning without respondWith leaves the request to the browser: network only, nothing cached.
+  if (!cacheable(event.request)) return;
+  event.respondWith(networkFirst(event.request));
+});
+
+// Network first so a companion update is picked up immediately. The cache only answers when the PC is unreachable.
+async function networkFirst(request) {
+  const key = new URL(request.url).pathname;
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
+    if (response.ok && response.type === 'basic' && !response.redirected) await cache.put(key, response.clone());
+    return response;
+  } catch {
+    const cached = await cache.match(key);
+    return cached || Response.error();
+  }
+}
