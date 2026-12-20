@@ -1,0 +1,157 @@
+/* Shared tile visuals. The layout editor owns its own drag targets and grid. */
+.dw-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: clamp(104px, 14vh, 136px);
+}
+.dw-tile {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(155deg, #182935, #101b24);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  min-width: 0;
+  overflow: hidden;
+  gap: 8px;
+  font-size: 14px;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.dw-tile > small,
+.dw-tile > strong,
+.dw-data > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+}
+.dw-tile > strong {
+  font: 700 14px Arial;
+  letter-spacing: normal;
+}
+.dw-tile > small {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.dw-action > svg {
+  width: 27px;
+  height: 27px;
+  color: var(--accent);
+}
+.dw-action.dw-on {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, #101b24);
+  background: color-mix(in srgb, var(--accent) 12%, #0b171e);
+}
+.dw-action.dw-on small {
+  color: inherit;
+}
+.dw-data {
+  background: #101c26;
+}
+.dw-data > b {
+  font-size: clamp(18px, 2vw, 28px);
+  letter-spacing: -0.5px;
+}
+.dw-data > b.dw-long {
+  font-size: 17px;
+}
+.dw-stats {
+  align-items: stretch;
+  gap: 10px;
+  padding: 15px 22px;
+}
+.dw-stats > small {
+  text-align: left;
+  margin-left: 16px;
+}
+.dw-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 9px;
+  align-items: center;
+  text-align: left;
+  font-weight: bold;
+  font-size: 13px;
+}
+.dw-row > svg {
+  color: var(--dw-ink);
+  width: 16px;
+  height: 16px;
+}
+.dw-row > b {
+  font: 700 14px monospace;
+}
+.dw-bar {
+  width: 90%;
+}
+.dw-row > i,
+.dw-bar > i {
+  display: block;
+  grid-column: 1/-1;
+  height: 6px;
+  background: linear-gradient(to right, var(--dw-ink) var(--dw-fill), #283946 var(--dw-fill));
+  mask: repeating-linear-gradient(90deg, #000 0 3%, transparent 3% 4%);
+}
+@media (max-width: 920px) {
+  .dw-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 100px;
+    gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .dw-tile {
+    padding: 7px;
+    gap: 6px;
+  }
+  .dw-data > b {
+    font-size: 18px;
+  }
+  .dw-data > b.dw-long {
+    font-size: 14px;
+  }
+  .dw-tile > small {
+    font-size: 9px;
+    letter-spacing: 0.7px;
+  }
+  .dw-tile > strong {
+    font-size: 12px;
+  }
+  .dw-action > svg {
+    width: 23px;
+    height: 23px;
+  }
+  .dw-stats {
+    padding: 9px 14px;
+    gap: 7px;
+  }
+  .dw-row {
+    font-size: 12px;
+    gap: 5px 8px;
+  }
+  .dw-row > b {
+    font-size: 13px;
+  }
+  .dw-row > svg {
+    width: 14px;
+    height: 14px;
+  }
+  .dw-row > i,
+  .dw-bar > i {
+    height: 5px;
+  }
+}
+
+@media (min-width: 921px) {
+  .dw-grid.dw-flight > .dw-stats:nth-child(7) {
+    grid-column: 4 / span 3 !important;
+    grid-row: 1 / span 2 !important;
+  }
+}

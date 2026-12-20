@@ -1,0 +1,7 @@
+Independent, unofficial Star Citizen companion. Neither endorsed nor supported by RSI or Cloud Imperium Games.
+
+api.proto and types.proto are unmodified from https://github.com/cig-oss/sc-stardeck-plugin
+revision 8e7c47f9f8834e31eb4363d9aff0d7fbd1ffc78b, crates/sc-telemetry-proto/proto.
+The build generates a C# client from these definitions. This project adds its own
+gRPC adapter, display projection and companion software. It includes no plugin
+binary, Rust dependencies, game icons, logos or fonts.

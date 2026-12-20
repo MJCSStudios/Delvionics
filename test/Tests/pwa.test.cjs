@@ -1,0 +1,439 @@
+'use strict';
+// Unit tests for wwwroot/sw.js and the wake lock logic in wwwroot/app.js.
+// Runs the shipped files in isolated Node VM contexts with small browser mocks. No network, game or npm package.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const web = process.argv[2];
+const ORIGIN = 'https://192.168.1.17:7443';
+const tests = [];
+const test = (name, body) => tests.push([name, body]);
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+test('every dashboard script compiles', () => {
+  for (const file of ['app.js', 'custom.js', 'render.js', 'connection.js', 'sw.js'])
+    new vm.Script(fs.readFileSync(path.join(web, file), 'utf8'), { filename: file });
+});
+
+// ---------- Service worker ----------
+
+function worker() {
+  const handlers = {};
+  const stores = new Map();
+  let offline = false;
+  let status = 200;
+  const fetched = [];
+  class LocalRequest extends Request {
+    constructor(input, init) {
+      super(typeof input === 'string' ? new URL(input, ORIGIN).href : input, init);
+    }
+  }
+  const basic = (body, code) => {
+    const response = new Response(body, { status: code });
+    Object.defineProperty(response, 'type', { value: 'basic' });
+    return response;
+  };
+  const fetchMock = async (request) => {
+    const url = new URL(typeof request === 'string' ? request : request.url, ORIGIN);
+    fetched.push(url.pathname);
+    if (offline) throw new TypeError('offline');
+    return basic('live ' + url.pathname, status);
+  };
+  const open = async (name) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const store = stores.get(name);
+    const key = (request) => new URL(typeof request === 'string' ? request : request.url, ORIGIN).pathname;
+    return {
+      put: async (request, response) => store.set(key(request), await response.text()),
+      match: async (request) => (store.has(key(request)) ? new Response(store.get(key(request))) : undefined),
+      addAll: async (requests) => {
+        for (const request of requests) {
+          assert.equal(request.credentials, 'omit', 'precache must not send cookies');
+          store.set(key(request), await (await fetchMock(request)).text());
+        }
+      },
+    };
+  };
+  const context = {
+    self: {
+      location: new URL(ORIGIN),
+      addEventListener: (type, handler) => (handlers[type] = handler),
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+    },
+    caches: {
+      open,
+      keys: async () => [...stores.keys()],
+      delete: async (name) => stores.delete(name),
+    },
+    fetch: fetchMock,
+    Request: LocalRequest,
+    Response,
+    URL,
+    AbortSignal,
+    Promise,
+    Set,
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(web, 'sw.js'), 'utf8'), context, { filename: 'sw.js' });
+  const run = async (type, extra = {}) => {
+    const waits = [];
+    const event = { ...extra, waitUntil: (p) => waits.push(p), respondWith(p) { this.response = p; } };
+    handlers[type](event);
+    await Promise.all(waits);
+    return event;
+  };
+  return {
+    stores,
+    fetched,
+    run,
+    request: (url, init) => new LocalRequest(url, init),
+    setOffline: (value) => (offline = value),
+    setStatus: (value) => (status = value),
+  };
+}
+
+test('install precaches only the public shell without cookies', async () => {
+  const sw = worker();
+  await sw.run('install');
+  const keys = [...sw.stores.get('delvionics-shell-v5').keys()].sort();
+  assert.deepEqual(keys, [
+    '/', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
+    '/icons/icon-512.png', '/icons/maskable-512.png', '/layouts.js', '/manifest.webmanifest', '/render.js', '/widgets.css', '/widgets.js',
+  ]);
+});
+
+test('telemetry, actions, pairing, enrollment and credentialed requests bypass the worker', async () => {
+  const sw = worker();
+  const bypass = [
+    ['/state', { headers: { Authorization: 'Bearer secret', 'X-StarDeck': '1' } }],
+    ['/state', {}],
+    ['/layout', {}],
+    ['/layout', {method:'POST', body:'{}'}],
+    ['/events', { headers: { Accept: 'text/event-stream', 'X-StarDeck': '1' } }],
+    ['/action', { method: 'POST', body: '{"name":"v_lights"}' }],
+    ['/pair', { method: 'POST', body: '["123456"]' }],
+    ['/remember', { method: 'POST', body: '{}' }],
+    ['/forget', { method: 'POST', body: '{}' }],
+    ['/deck.css', { headers: { Authorization: 'Bearer secret' } }],
+    ['/?token=abc', {}],
+    ['/sw.js', {}],
+    ['https://example.com/deck.css', {}],
+    ['/deck.css', { method: 'POST', body: 'x' }],
+  ];
+  for (const [url, init] of bypass) {
+    const event = await sw.run('fetch', { request: sw.request(url, init) });
+    assert.equal(event.response, undefined, `${init.method || 'GET'} ${url} must not be handled`);
+  }
+  assert.equal(sw.stores.size, 0, 'nothing may be cached');
+});
+
+test('shell is network first, cached on success, served from cache offline', async () => {
+  const sw = worker();
+  let event = await sw.run('fetch', { request: sw.request('/deck.css') });
+  assert.equal(await (await event.response).text(), 'live /deck.css');
+  assert.equal(sw.stores.get('delvionics-shell-v5').get('/deck.css'), 'live /deck.css');
+  sw.setOffline(true);
+  event = await sw.run('fetch', { request: sw.request('/deck.css') });
+  assert.equal(await (await event.response).text(), 'live /deck.css');
+  event = await sw.run('fetch', { request: sw.request('/render.js') });
+  assert.equal((await event.response).type, 'error', 'uncached shell offline is a network error');
+});
+
+test('failed responses are never cached', async () => {
+  const sw = worker();
+  sw.setStatus(401);
+  const event = await sw.run('fetch', { request: sw.request('/app.js') });
+  assert.equal((await event.response).status, 401);
+  assert.equal(sw.stores.get('delvionics-shell-v5').has('/app.js'), false);
+});
+
+test('activate removes old Delvionics caches only', async () => {
+  const sw = worker();
+  sw.stores.set('stardeck-shell-v1', new Map());
+  sw.stores.set('unrelated', new Map());
+  sw.stores.set('delvionics-shell-v5', new Map());
+  await sw.run('activate');
+  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v5', 'unrelated']);
+});
+
+// ---------- Wake lock ----------
+
+function sentinel() {
+  const listeners = [];
+  return {
+    released: false,
+    addEventListener: (type, handler) => type === 'release' && listeners.push(handler),
+    release() {
+      this.released = true;
+      listeners.forEach((handler) => handler());
+      return Promise.resolve();
+    },
+    // Simulates the browser or OS releasing the lock without a page call.
+    systemRelease() {
+      this.released = true;
+      listeners.forEach((handler) => handler());
+    },
+  };
+}
+
+function page({ storage = new Map(), wakeLock = 'ok', blockStorage = false } = {}) {
+  const docHandlers = {};
+  const locks = [];
+  let reject = null;
+  const document = {
+    visibilityState: 'visible',
+    addEventListener: (type, handler) => (docHandlers[type] = handler),
+    getElementById: () => null,
+  };
+  const navigator = { onLine: true, userAgent: 'Test', platform: 'Test', maxTouchPoints: 0 };
+  if (wakeLock !== 'none') {
+    navigator.wakeLock = {
+      request: async (type) => {
+        assert.equal(type, 'screen');
+        await tick();
+        if (reject) throw reject;
+        const lock = sentinel();
+        locks.push(lock);
+        return lock;
+      },
+    };
+  }
+  const localStorage = {
+    getItem: (key) => {
+      if (blockStorage) throw new Error('SecurityError');
+      return storage.has(key) ? storage.get(key) : null;
+    },
+    setItem: (key, value) => {
+      if (blockStorage) throw new Error('SecurityError');
+      storage.set(key, value);
+    },
+  };
+  const context = {
+    document,
+    navigator,
+    localStorage,
+    isSecureContext: false,
+    matchMedia: () => ({ matches: false }),
+    addEventListener: () => {},
+    setTimeout,
+    Promise,
+    Set,
+    Boolean,
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(web, 'app.js'), 'utf8'), context, { filename: 'app.js' });
+  return {
+    app: context.delvionicsApp,
+    storage,
+    locks,
+    document,
+    navigator,
+    fail: (error) => (reject = error),
+    fire: (type) => docHandlers[type]?.(),
+  };
+}
+
+test('preference is remembered and restored on the next visit', async () => {
+  const first = page();
+  assert.equal(first.app.keepAwake, false);
+  assert.equal(await first.app.setKeepAwake(true), true);
+  assert.equal(first.storage.get('stardeck.keepAwake'), '1');
+  assert.equal(first.app.wakeState, 'active');
+  assert.equal(first.locks.length, 1);
+
+  const second = page({ storage: first.storage });
+  assert.equal(second.app.keepAwake, true);
+  await tick();
+  await tick();
+  assert.equal(second.app.wakeState, 'active');
+
+  await second.app.setKeepAwake(false);
+  assert.equal(second.storage.get('stardeck.keepAwake'), '0');
+  assert.equal(second.locks[0].released, true);
+  assert.equal(second.app.wakeState, 'off');
+});
+
+test('hidden page releases, visible page re-acquires', async () => {
+  const p = page();
+  await p.app.setKeepAwake(true);
+  p.document.visibilityState = 'hidden';
+  p.locks[0].systemRelease();
+  assert.equal(p.app.wakeState, 'waiting');
+  p.fire('visibilitychange');
+  assert.equal(p.locks.length, 1, 'no request while hidden');
+  p.document.visibilityState = 'visible';
+  p.fire('visibilitychange');
+  await tick();
+  await tick();
+  assert.equal(p.locks.length, 2);
+  assert.equal(p.app.wakeState, 'active');
+});
+
+test('a system release while visible retries on the next tap only', async () => {
+  const p = page();
+  await p.app.setKeepAwake(true);
+  p.locks[0].systemRelease();
+  assert.equal(p.app.wakeState, 'released');
+  p.fire('pointerdown');
+  await tick();
+  await tick();
+  assert.equal(p.locks.length, 2);
+  assert.equal(p.app.wakeState, 'active');
+  p.fire('pointerdown');
+  await tick();
+  assert.equal(p.locks.length, 2, 'no extra request while active');
+});
+
+test('unsupported browsers keep the preference and report it', async () => {
+  const p = page({ wakeLock: 'none' });
+  await p.app.setKeepAwake(true);
+  assert.equal(p.app.wakeState, 'unsupported');
+  assert.equal(p.storage.get('stardeck.keepAwake'), '1');
+});
+
+test('permission failure and other errors are reported without retry loops', async () => {
+  const p = page();
+  p.fail(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
+  await p.app.setKeepAwake(true);
+  assert.equal(p.app.wakeState, 'denied');
+  p.fire('pointerdown');
+  await tick();
+  assert.equal(p.app.wakeState, 'denied', 'denial waits for the user');
+  p.fail(new Error('other'));
+  await p.app.setKeepAwake(true);
+  assert.equal(p.app.wakeState, 'error');
+  p.fail(null);
+  await p.app.setKeepAwake(true);
+  assert.equal(p.app.wakeState, 'active');
+});
+
+test('concurrent requests create one lock and turning off mid-request releases it', async () => {
+  const p = page();
+  await Promise.all([p.app.setKeepAwake(true), p.app.setKeepAwake(true)]);
+  assert.equal(p.locks.length, 1);
+  await p.app.setKeepAwake(false);
+  const q = page();
+  const pending = q.app.setKeepAwake(true);
+  await q.app.setKeepAwake(false);
+  await pending;
+  await tick();
+  assert.equal(q.locks.length, 1);
+  assert.equal(q.locks[0].released, true);
+  assert.equal(q.app.wakeState, 'off');
+});
+
+test('blocked storage still applies the setting for this page', async () => {
+  const p = page({ blockStorage: true });
+  assert.equal(p.app.keepAwake, false);
+  assert.equal(await p.app.setKeepAwake(true), false);
+  assert.equal(p.app.wakeState, 'active');
+});
+
+// ---------- Custom tab layout ----------
+
+function customPage(storage = new Map(), blocked = false) {
+  const context = {
+    localStorage: {
+      getItem: (key) => {
+        if (blocked) throw new Error('SecurityError');
+        return storage.has(key) ? storage.get(key) : null;
+      },
+      setItem: (key, value) => {
+        if (blocked) throw new Error('SecurityError');
+        storage.set(key, value);
+      },
+    },
+    JSON,
+    Number,
+    String,
+    Array,
+    Error,
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(web, 'custom.js'), 'utf8'), context, { filename: 'custom.js' });
+  // Arrays from the VM realm fail strict deep equality, so expose plain copies.
+  const api = context.delvionicsCustom;
+  const custom = Object.create(api, { buttons: { get: () => JSON.parse(JSON.stringify(api.buttons)) } });
+  return { custom, storage };
+}
+
+test('custom buttons are added, renamed, moved, removed and restored', () => {
+  const { custom, storage } = customPage();
+  assert.equal(custom.buttons.length, 0);
+  assert.equal(custom.add('v_emote_wave', '', 'emote'), true);
+  assert.equal(custom.add('v_toggle_helmet', 'Helmet', 'helmet'), true);
+  assert.equal(custom.buttons[0].label, 'Emote wave', 'empty labels get a readable default');
+  custom.rename(0, '  Wave  ');
+  custom.move(1, -1);
+  assert.deepEqual(custom.buttons.map((b) => b.action), ['v_toggle_helmet', 'v_emote_wave']);
+  assert.equal(custom.buttons[1].label, 'Wave');
+  custom.move(0, -1);
+  custom.move(5, 1);
+  assert.deepEqual(custom.buttons.map((b) => b.action), ['v_toggle_helmet', 'v_emote_wave'], 'out-of-range moves do nothing');
+
+  const again = customPage(storage).custom;
+  assert.deepEqual(again.buttons, custom.buttons);
+  again.remove(0);
+  again.remove(9);
+  assert.deepEqual(again.buttons.map((b) => b.action), ['v_emote_wave']);
+});
+
+test('custom labels and stored data are sanitized', () => {
+  const bidi = String.fromCharCode(0x202e);
+  const bell = String.fromCharCode(7);
+  const storage = new Map([
+    ['stardeck.custom', JSON.stringify([
+      { action: 'v_ok', label: 'Ta' + bidi + 'b' + bell + 'let', icon: 'nope' },
+      { action: '<img src=x>', label: 'bad' },
+      { action: 'javascript:alert(1)', label: 'bad' },
+      'junk',
+      null,
+      { action: 'v_long', label: 'x'.repeat(80), icon: 'helmet' },
+    ])],
+  ]);
+  const { custom } = customPage(storage);
+  assert.deepEqual(custom.buttons, [
+    { action: 'v_ok', label: 'Tablet', icon: 'star' },
+    { action: 'v_long', label: 'x'.repeat(24), icon: 'helmet' },
+  ]);
+  assert.throws(() => custom.add('bad name', 'x', 'star'));
+  assert.throws(() => custom.add('', 'x', 'star'));
+  const broken = customPage(new Map([['stardeck.custom', '{not json']])).custom;
+  assert.equal(broken.buttons.length, 0);
+});
+
+test('custom layout has a limit and survives blocked storage', () => {
+  const { custom } = customPage();
+  for (let i = 0; i < custom.LIMIT; i++) custom.add('v_a' + i, '', 'star');
+  assert.throws(() => custom.add('v_more', '', 'star'), /limit/);
+  const blocked = customPage(new Map(), true).custom;
+  assert.equal(blocked.add('v_lights', 'Lights', 'lights'), false, 'reports that it could not save');
+  assert.equal(blocked.buttons.length, 1, 'still applies to this page');
+});
+
+test('offline state is reported', () => {
+  const p = page();
+  assert.equal(p.app.online(), true);
+  p.navigator.onLine = false;
+  assert.equal(p.app.online(), false);
+});
+
+(async () => {
+  for (const [name, body] of tests) {
+    try {
+      await body();
+    } catch (error) {
+      console.error(`FAIL ${name}`);
+      throw error;
+    }
+  }
+  console.log(`pwa tests passed (${tests.length})`);
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -1,0 +1,61 @@
+# Build and publish output
+bin/
+obj/
+artifacts/
+.vs/
+node_modules/
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+*.trx
+
+# Local IDE and assistant settings
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+.claude/settings.local.json
+.claude/settings.local.json.*
+.codex/config.local.toml
+/docs/Claude-Handoff.md
+
+# Logs, dumps and temporary files
+logs/
+*.log
+*.dmp
+*.tmp
+*.bak
+
+# Environment files (keep sanitized examples)
+.env
+.env.*
+!.env.example
+!.env.sample
+*.secrets.json
+appsettings.*.local.json
+
+# Machine-specific companion settings and remembered devices
+lan.json
+lan.json.*
+!lan.example.json
+game-path.txt
+game-path.txt.*
+!game-path.example.txt
+devices.json
+devices.json.*
+
+# Local identities, private keys and exported certificates
+*.dpapi
+*.dpapi.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+
+# Per-user release notification preferences
+updates.json
+updates.json.*
