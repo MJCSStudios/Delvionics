@@ -12,6 +12,12 @@ internal sealed class StatusForm : Form
 {
     private const int DesignWidth = 490, DesignHeight = 776, HeaderHeight = 52, PageTop = 121, FooterHeight = 120;
 
+    private readonly float? textScaleOverride;
+
+    /// <summary>Scale text and its layout together, reserving vertical scrolling on small displays.</summary>
+    internal float LayoutScale => Math.Min(DeviceDpi / 96f * (textScaleOverride ?? Theme.TextScale),
+        Screen.FromControl(this).WorkingArea.Width / (float)DesignWidth);
+
     private readonly CompanionRuntime runtime;
     private readonly Func<string, bool> confirm;
     private readonly Func<DeviceInfo, string?> askName;
@@ -21,15 +27,15 @@ internal sealed class StatusForm : Form
     private readonly Dictionary<Control, Rectangle> layout = [];
     private readonly ToolTip tips = new() { AutoPopDelay = 20000 };
     private readonly ContextMenuStrip addressMenu = new();
-    private readonly DesktopCard tabStrip = new();
+    private readonly DesktopCard tabStrip = new() { AccessibleRole = AccessibleRole.PageTabList, AccessibleName = "Sections" };
     private readonly DeckButton[] tabs;
     private readonly DeckPage[] pages;
     private readonly DeckPage overview = new(), devices = new(), settings = new(), firewallPage = new(), certificatePage = new();
-    private readonly TextView message = new(size: 15, color: Theme.Muted, align: StringAlignment.Center, wrap: true);
+    private readonly TextView message = new(size: 15, color: Theme.Muted, align: StringAlignment.Center, wrap: true) { AnnounceChanges = true, AccessibleRole = AccessibleRole.Alert };
 
     private readonly DesktopCard banner = new();
     private readonly Artwork bannerIcon;
-    private readonly TextView bannerText = new(size: 21, strong: true);
+    private readonly TextView bannerText = new(size: 21, strong: true) { AnnounceChanges = true, AccessibleRole = AccessibleRole.Alert };
     private readonly DeckButton passphraseButton = new("Passphrase…", size: 15) { AccessibleName = "Enter telemetry passphrase", Visible = false };
     private string bannerSymbol = "wait";
     private readonly Artwork craft;
@@ -118,8 +124,9 @@ internal sealed class StatusForm : Form
 
     /// <summary>Create the window. Tests inject confirmation and naming callbacks instead of modal dialogs.</summary>
     internal StatusForm(CompanionRuntime runtime, Func<string, bool>? confirm = null, Func<DeviceInfo, string?>? askName = null,
-        Func<string?>? askSavePath = null, Func<IReadOnlyList<LanAdapter>>? findAdapters = null)
+        Func<string?>? askSavePath = null, Func<IReadOnlyList<LanAdapter>>? findAdapters = null, float? textScale = null)
     {
+        textScaleOverride = textScale;
         this.findAdapters = findAdapters ?? LanSettings.Available;
         this.askSavePath = askSavePath ?? AskSavePath;
         this.runtime = runtime;
@@ -449,6 +456,12 @@ internal sealed class StatusForm : Form
             return;
         }
         base.WndProc(ref m);
+        if (m.Msg is 0x001A or 0x0015 or 0x031A)
+        {
+            Theme.RefreshSystemSettings();
+            ApplySystemAppearance(this);
+            Arrange();
+        }
         const int hitTest = 0x0084, client = 1, caption = 2;
         // The title area drags the window. Its buttons are separate controls and never get here.
         if (m.Msg == hitTest && m.Result == client)
@@ -457,6 +470,16 @@ internal sealed class StatusForm : Form
             Point at = PointToClient(new Point((short)(point & 0xFFFF), (short)((point >> 16) & 0xFFFF)));
             if (at.Y < HeaderHeight * Draw.Scale(this)) m.Result = caption;
         }
+    }
+
+    /// <summary>Refresh custom surfaces when Windows changes contrast, colors or text size.</summary>
+    private static void ApplySystemAppearance(Control parent)
+    {
+        parent.BackColor = parent is TextBox or ComboBox ? Theme.Field : parent is DesktopCard ? Theme.Panel : Theme.Background;
+        parent.ForeColor = Theme.Text;
+        if (parent is DesktopCard card) card.Tint(Theme.Panel, Theme.Line);
+        foreach (Control child in parent.Controls) ApplySystemAppearance(child);
+        parent.Invalidate();
     }
 
     /// <summary>Whether the firewall button can be used.</summary>
@@ -1026,7 +1049,7 @@ internal sealed class StatusForm : Form
 
     private static string Local(DateTimeOffset value) => value.LocalDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture);
 
-    private static Color Blend(Color ink, float amount) => Color.FromArgb(
+    private static Color Blend(Color ink, float amount) => SystemInformation.HighContrast ? (amount < 0.5f ? Theme.Panel : Theme.Line) : Color.FromArgb(
         (int)(Theme.Background.R + (ink.R - Theme.Background.R) * amount),
         (int)(Theme.Background.G + (ink.G - Theme.Background.G) * amount),
         (int)(Theme.Background.B + (ink.B - Theme.Background.B) * amount));

@@ -227,8 +227,9 @@ let paired = false;
   };
 
   window.options = function (message = '') {
+    window.deckAccessibility?.beginDialog(dialog);
     dialog.innerHTML = `<div class="row"><h2>PC connection</h2><button class="push" id="done">Done</button></div>
-            <p class="error"></p><div id="connection"></div><section id="appSettings"></section>
+            <p class="error" role="alert"></p><div id="connection"></div><section id="appSettings"></section>
             <p>Independent project. Neither endorsed nor supported by RSI or Cloud Imperium Games.</p>`;
     window.delvionicsApp?.settings(dialog.querySelector('#appSettings'));
     dialog.querySelector('#done').onclick = () => dialog.close();
@@ -315,7 +316,7 @@ let paired = false;
         pair(area.querySelector('#pair').value, checkbox.checked, label.value);
       };
     }
-    if (!dialog.open) dialog.showModal();
+    window.deckAccessibility.openDialog(dialog);
   };
 
   initializeLayouts(() => remembered);

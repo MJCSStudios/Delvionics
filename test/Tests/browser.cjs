@@ -134,6 +134,19 @@ async function layoutEditor(page, width) {
   await page.locator('.ed-items button').first().click();
   await page.fill('#ed-label','Taxi lights');
   await page.getByText('2 × 1',{exact:true}).click();
+  assert.equal(await page.getByText('2 × 1',{exact:true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByText('2 × 1',{exact:true}).evaluate(el => el === document.activeElement), true);
+  const swatches = page.locator('.ed-panel button[aria-label="Teal"]');
+  assert.equal(await swatches.getAttribute('aria-pressed'), 'true');
+  const icon = page.locator('.ed-picker button').first();
+  assert.ok(await icon.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44));
+  if (width === 390) {
+    assert.equal(await page.locator('.ed-panel').getAttribute('role'), 'dialog');
+    assert.equal(await page.locator('header').evaluate(el => el.inert), true);
+    await page.locator('.ed-panel button').last().focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('.ed-panel button').first().evaluate(el => el === document.activeElement), true);
+  }
   if (width === 390) await page.locator('.ed-mobile button').click();
   await page.click('#ed-screens');
   const download = page.waitForEvent('download');
@@ -193,6 +206,7 @@ async function layoutEditor(page, width) {
       await page.reload();
       await page.waitForSelector('[data-action="v_lights"]:enabled');
       assert.equal(new URL(page.url()).hash, '');
+      await require('./accessibility.cjs')(page);
       assert.equal(await page.locator('header').getByRole('img', { name: 'Delvionics', exact: true }).count(), 1);
       assert.equal(await page.locator('.hud .strip').count(), 2);
       assert.equal(await page.locator('.hud canvas, .hud svg').count(), 0);

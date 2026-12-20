@@ -304,6 +304,56 @@ public sealed class TrayTests
         }
     });
 
+    /// <summary>Selected tabs expose their state to assistive technology and support accessible activation.</summary>
+    [Fact]
+    public void TrayTabsAndStaticTextExposeAccessibleState() => Sta(() =>
+    {
+        using PairingSession session = new([IPAddress.Loopback]);
+        using StatusForm form = new(new CompanionRuntime(session, new DeviceStore(), [IPAddress.Loopback], 7443));
+        form.Show();
+        try
+        {
+            Control strip = form.Controls.Cast<Control>().Single(control => control.AccessibleRole == AccessibleRole.PageTabList);
+            Control[] tabs = strip.Controls.Cast<Control>().OrderBy(control => control.Left).ToArray();
+            Assert.Equal(AccessibleRole.PageTab, tabs[0].AccessibilityObject.Role);
+            Assert.True(tabs[0].AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            tabs[1].AccessibilityObject.DoDefaultAction();
+            Assert.True(tabs[1].AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            Assert.False(tabs[0].AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            System.Reflection.MethodInfo keyDown = typeof(DeckButton).GetMethod("OnKeyDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            keyDown.Invoke(tabs[1], [new KeyEventArgs(Keys.Right)]);
+            Assert.True(tabs[2].AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            keyDown.Invoke(tabs[2], [new KeyEventArgs(Keys.Home)]);
+            Assert.True(tabs[0].AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            using TextView label = new("Before");
+            Assert.Equal("Before", label.AccessibilityObject.Name);
+            label.Text = "After";
+            Assert.Equal("After", label.AccessibilityObject.Name);
+        }
+        finally { form.AllowClose(); form.Close(); }
+    });
+
+    /// <summary>Text enlargement scales both bounds and fonts so wrapped instructions stay readable.</summary>
+    [Theory]
+    [InlineData(1.25f)]
+    [InlineData(1.5f)]
+    [InlineData(2f)]
+    public void EnlargedTrayTextFitsItsLayout(float scale) => Sta(() =>
+    {
+        using PairingSession session = new([IPAddress.Loopback]);
+        using StatusForm form = new(new CompanionRuntime(session, new DeviceStore(), [IPAddress.Loopback], 7443), textScale: scale);
+        Check(form);
+        static void Check(Control parent)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                if (child is TextView { Wrap: true } text && text.Text.Length != 0)
+                    Assert.True(text.GetPreferredSize(new System.Drawing.Size(text.Width, int.MaxValue)).Height <= text.Height, text.Text);
+                Check(child);
+            }
+        }
+    });
+
     /// <summary>The overview names the ship only while connected, and strips characters that could disguise text.</summary>
     [Fact]
     public void WindowShowsConnectionAndShip() => Sta(() =>

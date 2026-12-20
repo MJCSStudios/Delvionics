@@ -13,7 +13,7 @@ const test = (name, body) => tests.push([name, body]);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test('every dashboard script compiles', () => {
-  for (const file of ['app.js', 'custom.js', 'render.js', 'connection.js', 'sw.js'])
+  for (const file of ['accessibility.js', 'app.js', 'custom.js', 'render.js', 'connection.js', 'sw.js'])
     new vm.Script(fs.readFileSync(path.join(web, file), 'utf8'), { filename: file });
 });
 
@@ -98,9 +98,9 @@ function worker() {
 test('install precaches only the public shell without cookies', async () => {
   const sw = worker();
   await sw.run('install');
-  const keys = [...sw.stores.get('delvionics-shell-v5').keys()].sort();
+  const keys = [...sw.stores.get('delvionics-shell-v6').keys()].sort();
   assert.deepEqual(keys, [
-    '/', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
+    '/', '/accessibility.css', '/accessibility.js', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
     '/icons/icon-512.png', '/icons/maskable-512.png', '/layouts.js', '/manifest.webmanifest', '/render.js', '/widgets.css', '/widgets.js',
   ]);
 });
@@ -134,7 +134,7 @@ test('shell is network first, cached on success, served from cache offline', asy
   const sw = worker();
   let event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
-  assert.equal(sw.stores.get('delvionics-shell-v5').get('/deck.css'), 'live /deck.css');
+  assert.equal(sw.stores.get('delvionics-shell-v6').get('/deck.css'), 'live /deck.css');
   sw.setOffline(true);
   event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
@@ -147,16 +147,16 @@ test('failed responses are never cached', async () => {
   sw.setStatus(401);
   const event = await sw.run('fetch', { request: sw.request('/app.js') });
   assert.equal((await event.response).status, 401);
-  assert.equal(sw.stores.get('delvionics-shell-v5').has('/app.js'), false);
+  assert.equal(sw.stores.get('delvionics-shell-v6').has('/app.js'), false);
 });
 
 test('activate removes old Delvionics caches only', async () => {
   const sw = worker();
   sw.stores.set('stardeck-shell-v1', new Map());
   sw.stores.set('unrelated', new Map());
-  sw.stores.set('delvionics-shell-v5', new Map());
+  sw.stores.set('delvionics-shell-v6', new Map());
   await sw.run('activate');
-  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v5', 'unrelated']);
+  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v6', 'unrelated']);
 });
 
 // ---------- Wake lock ----------

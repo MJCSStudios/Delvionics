@@ -18,7 +18,7 @@
   min-width: 0;
   overflow: hidden;
   gap: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   user-select: none;
   overflow-wrap: anywhere;
 }
@@ -36,7 +36,7 @@
   letter-spacing: normal;
 }
 .dw-tile > small {
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 1px;
 }
 .dw-action > svg {
@@ -56,11 +56,11 @@
   background: #101c26;
 }
 .dw-data > b {
-  font-size: clamp(18px, 2vw, 28px);
+  font-size: clamp(1.125rem, 2vw, 1.75rem);
   letter-spacing: -0.5px;
 }
 .dw-data > b.dw-long {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .dw-stats {
   align-items: stretch;
@@ -78,7 +78,7 @@
   align-items: center;
   text-align: left;
   font-weight: bold;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dw-row > svg {
   color: var(--dw-ink);
@@ -112,17 +112,17 @@
     gap: 6px;
   }
   .dw-data > b {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .dw-data > b.dw-long {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .dw-tile > small {
-    font-size: 9px;
+    font-size: 0.5625rem;
     letter-spacing: 0.7px;
   }
   .dw-tile > strong {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .dw-action > svg {
     width: 23px;
@@ -133,11 +133,11 @@
     gap: 7px;
   }
   .dw-row {
-    font-size: 12px;
+    font-size: 0.75rem;
     gap: 5px 8px;
   }
   .dw-row > b {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .dw-row > svg {
     width: 14px;
