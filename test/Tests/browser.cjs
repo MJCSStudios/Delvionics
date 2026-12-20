@@ -193,7 +193,7 @@ async function layoutEditor(page, width) {
       await page.reload();
       await page.waitForSelector('[data-action="v_lights"]:enabled');
       assert.equal(new URL(page.url()).hash, '');
-      assert.equal(await page.textContent('header strong'), 'DELVIONICS');
+      assert.equal(await page.locator('header').getByRole('img', { name: 'Delvionics', exact: true }).count(), 1);
       assert.equal(await page.locator('.hud .strip').count(), 2);
       assert.equal(await page.locator('.hud canvas, .hud svg').count(), 0);
       assert.deepEqual(await page.locator('.hud small').allTextContents(),

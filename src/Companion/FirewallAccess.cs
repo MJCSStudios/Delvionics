@@ -46,29 +46,30 @@ internal static class FirewallAccess
         }
     }
 
-    /// <summary>Replace the Delvionics rule and turn off rules that block this executable. Needs administrator rights.</summary>
+    /// <summary>Add a narrow private rule without weakening existing firewall policy. Needs administrator rights.</summary>
     internal static bool Allow(string? executable, int port)
     {
         if (!StartupRegistration.CanRegister(executable)) return false;
         try
         {
             dynamic policy = Create("HNetCfg.FwPolicy2");
-            int existing = 0;
-            foreach (dynamic rule in policy.Rules)
-            {
-                FirewallRule facts = Describe(rule);
-                if ((string?)rule.Name == RuleName) existing++;
-                else if (!facts.Allow && Applies(facts, executable!, port)) rule.Enabled = false;
-            }
-            // Remove deletes one rule per call.
-            while (existing-- > 0) policy.Rules.Remove(RuleName);
-            policy.Rules.Add(NewRule(executable!, port));
-            return true;
+            List<FirewallRule> existing = Rules(policy);
+            return AddPrivateException(existing, executable!, port, rule => policy.Rules.Add(rule));
         }
         catch (Exception error) when (IsExpected(error))
         {
             return false;
         }
+    }
+
+    /// <summary>Respect matching block rules on every profile and port; never delete or disable another rule.</summary>
+    internal static bool AddPrivateException(IEnumerable<FirewallRule> rules, string executable, int port, Action<object> add)
+    {
+        FirewallState state = Evaluate(rules, executable, port);
+        if (state == FirewallState.Blocked) return false;
+        if (state == FirewallState.Allowed) return true;
+        add(NewRule(executable, port));
+        return true;
     }
 
     /// <summary>This executable and TCP port only, from the local subnet, on private networks.</summary>

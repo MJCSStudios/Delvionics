@@ -254,6 +254,32 @@ public sealed class TrayTests
         Assert.False(form.RevokeAll());
     });
 
+    /// <summary>Persistence failures must not claim that rename or access revocation succeeded.</summary>
+    [Fact]
+    public void DeviceWriteFailuresRemainVisible() => Sta(() =>
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            DeviceStore store = new(folder.FullName);
+            string secret = store.Register("Tablet");
+            Guid id = Assert.Single(store.List()).Id;
+            using PairingSession session = new([IPAddress.Loopback]);
+            using StatusForm form = new(new CompanionRuntime(session, store, [IPAddress.Loopback], 7443), _ => true, _ => "New name");
+            using FileStream locked = new(Path.Combine(folder.FullName, "devices.json"), FileMode.Open, FileAccess.Read, FileShare.Read);
+            Assert.False(form.RenameDevice(id));
+            Assert.Contains(Texts(form), text => text.StartsWith("Could not update the device list.", StringComparison.Ordinal));
+            Assert.Equal("Tablet", Assert.Single(store.List()).Name);
+            Assert.False(form.RevokeDevice(id));
+            Assert.Contains(Texts(form), text => text.StartsWith("Could not update the device list.", StringComparison.Ordinal));
+            Assert.NotNull(store.Find(secret));
+            Assert.False(form.RevokeAll());
+            Assert.Contains(Texts(form), text => text.StartsWith("Could not update the device list.", StringComparison.Ordinal));
+            Assert.Single(store.List());
+        }
+        finally { folder.Delete(recursive: true); }
+    });
+
     /// <summary>Readable body text must fit its allotted space across the scrolling settings pages.</summary>
     [Fact]
     public void WrappedTrayTextFitsItsLayout() => Sta(() =>

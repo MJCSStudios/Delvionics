@@ -30,6 +30,37 @@ public sealed class FirewallTests
         Assert.Equal(FirewallState.Allowed, FirewallAccess.Evaluate([Good, block with { Enabled = false }], Exe, 7443));
     }
 
+    /// <summary>Broad blocks, including a colliding rule name, are preserved instead of disabled or removed.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(int.MaxValue)]
+    public void PrivateExceptionNeverOverridesBlocks(int profiles)
+    {
+        FirewallRule block = Good with { Allow = false, Protocol = 256, Ports = "*", Profiles = profiles };
+        FirewallRule publicAllow = Good with { Profiles = 4 };
+        List<object> added = [];
+        Assert.False(FirewallAccess.AddPrivateException([block, publicAllow], Exe, 7443, added.Add));
+        Assert.Empty(added);
+        Assert.True(block.Enabled);
+        Assert.Equal(profiles, block.Profiles);
+        Assert.Equal("*", block.Ports);
+    }
+
+    /// <summary>Adding access creates only the app's TCP port on private networks and leaves Public blocks intact.</summary>
+    [Fact]
+    public void PrivateExceptionAddsOnlyNarrowRule()
+    {
+        FirewallRule publicBlock = Good with { Allow = false, Profiles = 4, Ports = "*" };
+        List<object> added = [];
+        Assert.True(FirewallAccess.AddPrivateException([publicBlock], Exe, 7443, added.Add));
+        Assert.Equal(Good, FirewallAccess.Describe(Assert.Single(added)));
+        Assert.True(FirewallAccess.AddPrivateException([Good], Exe, 7443, added.Add));
+        Assert.Single(added);
+        Assert.True(publicBlock.Enabled);
+    }
+
     /// <summary>Windows accepts the rule's values. The rule is created in memory and never added.</summary>
     [Fact]
     public void RuleIsNarrow()
