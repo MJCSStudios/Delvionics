@@ -1,6 +1,6 @@
 # Building and releasing Delvionics
 
-CI runs the full .NET test suite and Node script tests on Windows for pushes and pull requests. GitHub Actions are pinned to commit IDs; Dependabot proposes weekly action and NuGet updates. NuGet lock files are committed and CI restores in locked mode. The single-file publish has its own `src/Companion/packages.single.lock.json` because its runtime and bundler dependencies differ. After an intentional dependency change, refresh both with normal restore and `dotnet restore src/Companion -p:DelvionicsSingleFile=true`, then review and commit the lock files.
+CI runs the full .NET test suite and Node script tests on Windows for pushes and pull requests, then packages a portable Windows build. Download the EXE, documentation ZIP and checksums from the portable-win-x64 workflow artifact (retained for seven days); versioned public downloads belong in GitHub Releases. GitHub Actions are pinned to commit IDs; Dependabot proposes weekly action and NuGet updates. NuGet lock files are committed and CI restores in locked mode. The single-file publish has its own `src/Companion/packages.single.lock.json` because its runtime and bundler dependencies differ. After an intentional dependency change, refresh both with normal restore and `dotnet restore src/Companion -p:DelvionicsSingleFile=true`, then review and commit the lock files.
 
 ## First-time repository setup
 
