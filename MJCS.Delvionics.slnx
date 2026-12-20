@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path=".ignore" />
+    <File Path="AGENTS.md" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="README.md" />
+    <File Path="LICENSE" />
+    <File Path="THIRD_PARTY_NOTICES.md" />
+    <File Path="SECURITY.md" />
+  </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/App.md" />
+    <File Path="docs/Accessibility.md" />
+    <File Path="docs/Companion.md" />
+    <File Path="docs/Devices.md" />
+    <File Path="docs/Game.md" />
+    <File Path="docs/Layouts.md" />
+    <File Path="docs/Releasing.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Core/Core.csproj" />
+    <Project Path="src/Game/Game.csproj" />
+    <Project Path="src/Companion/Companion.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Tests/Tests.csproj" />
+  </Folder>
+</Solution>

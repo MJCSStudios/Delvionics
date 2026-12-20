@@ -1,0 +1,29 @@
+# Building and releasing Delvionics
+
+CI runs the full .NET test suite and Node script tests on Windows for pushes and pull requests, then packages a portable Windows build. Download the EXE, documentation ZIP and checksums from the portable-win-x64 workflow artifact (retained for seven days); versioned public downloads belong in GitHub Releases. GitHub Actions are pinned to commit IDs; Dependabot proposes weekly action and NuGet updates. NuGet lock files are committed and CI restores in locked mode. The single-file publish has its own `src/Companion/packages.single.lock.json` because its runtime and bundler dependencies differ. After an intentional dependency change, refresh both with normal restore and `dotnet restore src/Companion -p:DelvionicsSingleFile=true`, then review and commit the lock files.
+
+## First-time repository setup
+
+Push the source and workflow files to GitHub, choose the default branch, and enable Actions. Under Settings → Code security, enable private vulnerability reporting and Dependabot alerts. Protect the default branch with pull requests and the **Build and test / test** check. The security reporting link in SECURITY.md works only after private reporting is enabled. These repository settings are not changed by committing workflow files.
+
+## Prepare a release
+
+1. Set `Version` in `Directory.Build.props` (initially `0.1.0`) and update release notes. Keep stable tags in `vMAJOR.MINOR.PATCH` format.
+2. Run `dotnet restore MJCS.Delvionics.slnx --locked-mode` and `dotnet test MJCS.Delvionics.slnx -c Release --no-restore`. Validate live game compatibility separately; automated tests use fixtures.
+3. Run `pwsh tools/package-release.ps1` to produce the portable EXE, documentation ZIP and `SHA256SUMS.txt` in `artifacts/release`. Builds exclude local LAN settings, game installation paths, pairing identities and credentials.
+4. Commit the release version, then create and push the matching tag (for example, `git tag v0.1.0` followed by `git push origin v0.1.0`). The release workflow tests and packages that exact tag and creates an unpublished draft GitHub Release. A manual workflow run must also select a version tag.
+5. Download and inspect the draft assets. Test a clean installation and upgrade, review the notes and required third-party terms, then publish the draft in GitHub. Do not overwrite already published version assets; issue a new patch version.
+
+The bare EXE embeds the MIT license, third-party notices and existing dependency license texts in **Settings → Licences and notices**. The ZIP also carries those texts and setup documentation. Keep the original CIG terms with redistributed source and binaries. GitHub's automatic source archive does not contain the portable EXE.
+
+## Signing and updates
+
+Releases are unsigned until the maintainer obtains an Authenticode code-signing identity. Do not commit signing keys. If signing is introduced, sign the EXE in a protected release job **before** ZIP creation and checksum generation, verify the signature, and then upload the assets. Checksums are integrity checks, not proof of publisher identity.
+
+The tray offers manual update checks and opt-in daily checks against the fixed MJCSStudios/Delvionics GitHub release endpoint. Automatic checks default to off. They display a stable release link; users choose when to download and replace the EXE. No GitHub token or telemetry is sent. Failures leave the dashboard running. Quit the tray before replacement, keep the same installation path, and retain the old EXE for rollback. Per-user settings, CA identity and remembered devices are independent of the installed EXE.
+
+An automatic replacement updater is deferred until releases have publisher authentication, tested rollback and a separate replacement process. No automatic installer is shipped in this version.
+
+## Refresh documentation mockups
+
+Install the optional `playwright-core` dependency described in the README, set `DELVIONICS_SCREENSHOTS` to the absolute `docs/images` path, and run `dotnet test test/Tests/Tests.csproj -c Release --filter FullyQualifiedName~DocumentationTests`. Clear that environment variable afterward. The fixture renders a phone, tablet and Windows tray from simulated data with a reserved example address and no usable pairing code. Review all generated images before committing them.
