@@ -295,6 +295,7 @@
       const allowed = ui.available(tile.key);
       button.disabled = !editing && !allowed;
       button.classList.toggle('dw-on', value === true);
+      window.deckAccessibility?.toggle(button, def?.state ? value : null);
       text(
         refs.value,
         !allowed ? 'Unavailable' : !def?.state ? 'Tap' : def.off ? toggle(def.off, def.on)(value) : value,

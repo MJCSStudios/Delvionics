@@ -135,6 +135,7 @@
     }
   }
   function render() {
+    const focused = window.deckAccessibility?.capture();
     const controls = row(
       node('small', '', 'Edit mode'),
       btn('↶', undo, 'subtle', 'ed-undo', !history.length),
@@ -204,6 +205,7 @@
     nav.replaceChildren(
       ...draft.pages.map((p, i) => {
         const b = node('button', at === i ? 'active' : '', svg(p.icon), node('span', '', p.name));
+        b.setAttribute('aria-current', at === i ? 'page' : 'false');
         b.onclick = () => go(i);
         return b;
       }),
@@ -217,6 +219,7 @@
     nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.clientWidth) / 2;
     refresh(api.snapshot());
     drawPanel();
+    window.deckAccessibility?.restore(focused);
   }
   function refresh(snapshot) {
     if (!draft) return;
@@ -225,6 +228,7 @@
       .forEach((b) => window.deckWidgets.update(b, tiles()[+b.dataset.pos], snapshot, true));
   }
   function drawPanel() {
+    const focused = window.deckAccessibility?.capture(panel());
     const p = panel();
     $('.ed-shade')?.remove();
     const close = () => {
@@ -264,6 +268,9 @@
     p.replaceChildren(mobileHead, tabs);
     if (library || !current()) showLibrary(p);
     else properties(p, current());
+    window.deckAccessibility?.choices(p);
+    window.deckAccessibility?.sheet(p, opened);
+    window.deckAccessibility?.restore(focused, p);
   }
   function showLibrary(p) {
     const tabs = row(
@@ -406,6 +413,7 @@
         () => {
           group.querySelector('.chosen')?.classList.remove('chosen');
           b.classList.add('chosen');
+          window.deckAccessibility?.choices(group);
           onchange(key);
         },
         selected === key ? 'chosen' : '',
@@ -418,6 +426,7 @@
 
   function modal(title, ...children) {
     const d = dialog();
+    window.deckAccessibility?.beginDialog(d);
     d.classList.add('ed-modal');
     d.replaceChildren(
       row(
@@ -426,7 +435,7 @@
       ),
       ...children,
     );
-    if (!d.open) d.showModal();
+    window.deckAccessibility.openDialog(d);
   }
   function screens() {
     const d = dialog(),
@@ -696,6 +705,7 @@
     epoch++;
     clearDrag();
     busy = false;
+    window.deckAccessibility?.sheet(panel(), false);
     draft = null;
     document.body.classList.remove('ed-editing');
     document.removeEventListener('keydown', escape);

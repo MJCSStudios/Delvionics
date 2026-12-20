@@ -5,8 +5,7 @@ body {
   margin: 0;
   background: #080e13;
   color: #edf7fa;
-  font:
-    15px Arial,
+  font: 0.9375rem Arial,
     sans-serif;
   color-scheme: dark;
   --c: #54e3da;
@@ -88,7 +87,7 @@ h2,
 nav button,
 .tag,
 label {
-  font: bold 11px Arial;
+  font: bold 0.6875rem Arial;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--mut);
@@ -117,7 +116,7 @@ main {
   margin: 26px 0 20px;
 }
 h1 {
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: clamp(1.5rem, 3vw, 2.125rem);
   margin: 0;
   letter-spacing: -1px;
 }
@@ -148,7 +147,7 @@ section {
 h2 {
   margin: 0;
   color: #c4d4dc;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 h2 svg {
   width: 19px;
@@ -169,8 +168,8 @@ h2 svg {
 }
 .hud .strip:first-child { border-top: 0; }
 @media (min-width: 741px) {
-  .hud .strip b { font-size: clamp(21px, 2.2vw, 30px); margin-top: 12px; }
-  .hud small { font-size: 12px; }
+  .hud .strip b { font-size: clamp(1.3125rem, 2.2vw, 1.875rem); margin-top: 12px; }
+  .hud small { font-size: 0.75rem; }
 }
 .strip {
   display: grid;
@@ -186,7 +185,7 @@ h2 svg {
 .strip b {
   display: block;
   margin-top: 6px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .meter {
   display: block;
@@ -197,7 +196,7 @@ h2 svg {
 .meter .row {
   gap: 9px;
   font-weight: bold;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .meter svg {
   width: 18px;
@@ -207,7 +206,7 @@ h2 svg {
 .meter b {
   color: var(--ink);
   font-family: monospace;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .bar {
   display: block;
@@ -228,7 +227,7 @@ h2 svg {
   justify-items: center;
   gap: 10px;
   font-weight: bold;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: linear-gradient(#172530, #111c26);
   position: relative;
 }
@@ -237,7 +236,7 @@ h2 svg {
   height: 31px;
 }
 .key small {
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .key.on {
   background: linear-gradient(#143234, #102629);
@@ -259,7 +258,7 @@ h2 svg {
   margin: 24px 0 14px;
 }
 .lamp {
-  font: bold 11px monospace;
+  font: bold 0.6875rem monospace;
   color: #8199a9;
   letter-spacing: 1px;
 }
@@ -348,7 +347,7 @@ output:empty {
   display: none;
 }
 .big {
-  font: bold 32px monospace;
+  font: bold 2rem monospace;
   margin: 20px 0;
 }
 .details {
@@ -363,7 +362,7 @@ output:empty {
     grid-template-columns: 1.55fr 1fr;
   }
   .key {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .keys,
   .modes {
@@ -386,7 +385,7 @@ output:empty {
     gap: 7px;
   }
   strong {
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 2px;
   }
   header .word {
@@ -400,7 +399,7 @@ output:empty {
     margin: 17px 0 13px;
   }
   .ship {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .top {
     grid-template-columns: 1fr;
@@ -410,11 +409,11 @@ output:empty {
     padding: 10px 0;
   }
   .strip b {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .strip small,
   .mode small {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
   .status {
     display: grid;
@@ -432,11 +431,11 @@ output:empty {
     grid-column: span 2;
   }
   .meter .row {
-    font-size: 12px;
+    font-size: 0.75rem;
     gap: 5px;
   }
   .meter b {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .bar {
     height: 5px;
@@ -454,7 +453,7 @@ output:empty {
     height: 25px;
   }
   nav button {
-    font-size: 9px;
+    font-size: 0.5625rem;
     letter-spacing: 0.5px;
     height: 64px;
   }
@@ -474,20 +473,20 @@ output:empty {
     display: none;
   }
   .mode b {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .modes {
     margin-top: 9px;
   }
   .lamp {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   h2 {
-    font-size: 10px;
+    font-size: 0.625rem;
     gap: 6px;
   }
   .tag {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 }
 
@@ -531,7 +530,7 @@ main {
     letter-spacing: 0.4px;
   }
   .meter b {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 
@@ -567,7 +566,7 @@ dialog select {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #09151e;
-  font-size: 16px;
+  font-size: 1rem;
   color: inherit;
   margin: 10px 0;
 }
@@ -596,8 +595,8 @@ dialog .remember input { width:20px; height:20px; accent-color:var(--c) }
 
 /* Device preferences and install guidance in the connection dialog. */
 #appSettings { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px }
-#appSettings h3 { margin: 14px 0 4px; font-size: 14px; color: var(--c); letter-spacing: .04em; text-transform: uppercase }
-#appSettings .hint { margin: 4px 0 8px; font-size: 13px; color: var(--mut) }
+#appSettings h3 { margin: 14px 0 4px; font-size: 0.875rem; color: var(--c); letter-spacing: .04em; text-transform: uppercase }
+#appSettings .hint { margin: 4px 0 8px; font-size: 0.8125rem; color: var(--mut) }
 #appSettings .hint:empty { display: none }
 
 /* Installed app: respect notches and home indicators when there is no browser chrome. */
@@ -616,7 +615,7 @@ dialog .remember input { width:20px; height:20px; accent-color:var(--c) }
 .custom-list li { border-bottom: 1px solid var(--line); padding: 10px 0; flex-wrap: wrap }
 .custom-list li > div { display: grid; gap: 2px; min-width: 0 }
 .custom-list .custom-icon svg { width: 26px; height: 26px; color: var(--c) }
-.custom-list small { color: var(--mut); font-size: 11px; overflow-wrap: anywhere }
+.custom-list small { color: var(--mut); font-size: 0.6875rem; overflow-wrap: anywhere }
 .mini { min-height: 40px; min-width: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #1c303c; color: var(--c); font-size: 13px }
 .mini.danger { color: #ff6969 }
 
@@ -628,7 +627,7 @@ div.meter { cursor: default }
 .power { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 6px 0 12px }
 .power .tile { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #101b24 }
 .power .tile small { color: var(--mut); font-size: 11px }
-.power .tile b { font-size: 15px; color: #8199a9 }
+.power .tile b { font-size: 0.9375rem; color: #8199a9 }
 .power .tile.on { border-color: #28706e; background: linear-gradient(#143234, #102629) }
 .power .tile.on b { color: var(--c) }
 .power .tile.off b { color: var(--mut) }
@@ -641,7 +640,7 @@ div.meter { cursor: default }
 
 /* Device layout entry point and user-named pages. Let longer navigation bars scroll. */
 #layout-edit[hidden] { display:none }
-#layout-edit { gap:6px; font-size:14px; padding:0 8px; color:var(--c) }
+#layout-edit { gap:6px; font-size:0.875rem; padding:0 8px; color:var(--c) }
 #layout-edit svg { width:19px; height:19px; color:inherit }
 .saved-layout nav>div { overflow-x:auto; gap:0 }
 .saved-layout nav button { min-width:90px; padding-inline:5px }

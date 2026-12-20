@@ -40,7 +40,7 @@
       bolt: 'M13 2 4 14H11L10 22 20 9H13Z',
     };
   const icon = (k) =>
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
+    `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 
   const pages = ['Flight', 'Systems', 'Navigation', 'Mission', 'Player', 'Custom'];
   const pageIcons = ['flight', 'system', 'map', 'mission', 'pilot', 'star'];
@@ -447,11 +447,13 @@
 
   // Navigation rebuilds the active page. Polling only edits its values and enabled states.
   function render() {
+    const focused = window.deckAccessibility?.capture();
     $('#settings').onclick = options;
     $('#settings').innerHTML = icon('set');
     $('header button.push').onclick = game;
     if (deckLayouts.mount()) {
       refresh();
+      window.deckAccessibility?.restore(focused);
       return;
     }
     $('nav div').innerHTML = pages
@@ -491,6 +493,7 @@
       };
     });
     refresh();
+    window.deckAccessibility?.restore(focused);
   }
 
   // Offline devices never offer actions, even if the last sample listed them.
@@ -504,6 +507,8 @@
     const s = snapshot;
     const connection = !online() ? 'No network' : !paired ? 'Pair PC' : s.connected ? 'Live' : 'Offline';
     put('header .tag', connection);
+    window.deckAccessibility?.connection(connection);
+    window.deckAccessibility?.warnings(s);
     put('header .fps', format(s.fps, ' FPS'));
     put('#ship', s.ship);
     if (deckLayouts.refresh(s)) {
@@ -516,6 +521,7 @@
       for (const [, , action, key, off, on] of keys) {
         const selector = `main [data-action="${action}"]`;
         const value = s[key];
+        window.deckAccessibility?.toggle($(selector), value);
         $(selector).classList.toggle('on', value === true);
         put(selector + ' small', !key ? 'Pulse' : value == null ? missing : value ? on : off);
       }
@@ -587,10 +593,11 @@
 
   // The settings dialog belongs to connection.js. Never replace its focus or input on a sample.
   function modal(title, markup) {
+    window.deckAccessibility?.beginDialog(dialog);
     dialog.innerHTML = `<div class="row"><h2 id="dialogTitle"></h2><button class="push">Done</button></div>${markup}`;
     put('#dialogTitle', title);
     dialog.querySelector('button').onclick = () => dialog.close();
-    if (!dialog.open) dialog.showModal();
+    window.deckAccessibility.openDialog(dialog);
     refresh();
   }
 

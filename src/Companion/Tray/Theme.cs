@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -9,19 +10,37 @@ internal static class Theme
     /// <summary>Minimum body text size in 96-DPI pixels, shared by custom labels and buttons.</summary>
     internal const float BodySize = 15;
 
-    internal static readonly Color Background = Color.FromArgb(0x02, 0x0a, 0x14);
-    internal static readonly Color Panel = Color.FromArgb(0x09, 0x15, 0x20);
-    internal static readonly Color Field = Color.FromArgb(0x10, 0x20, 0x2d);
-    internal static readonly Color Line = Color.FromArgb(0x26, 0x38, 0x48);
-    internal static readonly Color Text = Color.FromArgb(0xed, 0xf7, 0xfa);
-    internal static readonly Color Muted = Color.FromArgb(0xbc, 0xcb, 0xd6);
-    internal static readonly Color Accent = Color.FromArgb(0x1f, 0xd3, 0xe6);
-    internal static readonly Color Hover = Color.FromArgb(0x0d, 0x3b, 0x4c);
-    internal static readonly Color Selected = Color.FromArgb(0x08, 0x2a, 0x38);
-    internal static readonly Color Rule = Color.FromArgb(0x3d, 0x52, 0x62);
-    internal static readonly Color Live = Color.FromArgb(0x4d, 0xe8, 0x6c);
-    internal static readonly Color Warning = Color.FromArgb(0xff, 0xb3, 0x54);
-    internal static readonly Color Danger = Color.FromArgb(0xff, 0x69, 0x69);
+    internal static Color Background => SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(0x02, 0x0a, 0x14);
+    internal static Color Panel => SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(0x09, 0x15, 0x20);
+    internal static Color Field => SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(0x10, 0x20, 0x2d);
+    internal static Color Line => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0x26, 0x38, 0x48);
+    internal static Color Text => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xed, 0xf7, 0xfa);
+    internal static Color Muted => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xbc, 0xcb, 0xd6);
+    internal static Color Accent => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0x1f, 0xd3, 0xe6);
+    internal static Color Hover => SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(0x0d, 0x3b, 0x4c);
+    internal static Color Selected => SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(0x08, 0x2a, 0x38);
+    internal static Color Rule => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0x3d, 0x52, 0x62);
+    internal static Color Live => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0x4d, 0xe8, 0x6c);
+    internal static Color Warning => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xff, 0xb3, 0x54);
+    internal static Color Danger => SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xff, 0x69, 0x69);
+
+    internal static Color Disabled => SystemInformation.HighContrast ? SystemColors.GrayText : Muted;
+
+    /// <summary>Read the Windows text-size preference without changing any system settings.</summary>
+    internal static float TextScale { get; private set; } = ReadTextScale();
+
+    internal static void RefreshSystemSettings() => TextScale = ReadTextScale();
+
+    private static float ReadTextScale()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Accessibility");
+            return key?.GetValue("TextScaleFactor") is int percent ? Math.Clamp(percent / 100f, 1f, 2.25f) : 1f;
+        }
+        catch (Exception error) when (error is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        { return 1f; }
+    }
 
     /// <summary>Load the embedded application icon at the requested size, or the default size when empty.</summary>
     internal static Icon AppIcon(Size size = default)
@@ -37,7 +56,7 @@ internal static class Theme
         // Containers and labels inherit ambient colors, so explicit accent or muted label colors survive.
         if (root is Form)
         {
-            root.Font = new Font("Segoe UI", 11.25f, GraphicsUnit.Point);
+            root.Font = new Font("Segoe UI", 11.25f * TextScale, GraphicsUnit.Point);
             root.BackColor = Background;
             root.ForeColor = Text;
         }
@@ -80,7 +99,7 @@ internal static class Theme
     internal static Label Heading(string text) => new()
     {
         Text = text, AutoSize = true, ForeColor = Accent, Margin = new Padding(0, 12, 0, 4),
-        Font = new Font("Segoe UI", 11.25f, FontStyle.Bold, GraphicsUnit.Point)
+        Font = new Font("Segoe UI", 11.25f * TextScale, FontStyle.Bold, GraphicsUnit.Point)
     };
 
     /// <summary>Secondary explanatory text that wraps within its column.</summary>

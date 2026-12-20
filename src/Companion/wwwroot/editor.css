@@ -80,7 +80,7 @@
   flex-wrap: wrap;
 }
 .ed-title h1 {
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
   overflow-wrap: anywhere;
 }
 .ed-body {
@@ -113,13 +113,13 @@
 .ed-panel p,
 .ed-modal p,
 .ed-help {
-  font: 14px/1.5 Arial;
+  font: 0.875rem/1.5 Arial;
   color: var(--mut);
   margin: 10px 0;
   overflow-wrap: anywhere;
 }
 .ed-help {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .ed-panel hr,
 .ed-modal hr {
@@ -143,7 +143,7 @@
   color: var(--mut);
   border-color: transparent;
   background: none;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .ed-swatch {
   width: 17px;
@@ -177,7 +177,7 @@
   content: '+';
   margin-left: auto;
   color: var(--mut);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .ed-empty {
   display: flex;
@@ -383,7 +383,7 @@
     gap: 2px;
   }
   .ed-btn {
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding: 0 10px;
   }
   .ed-editing header .ed-btn {
@@ -405,7 +405,7 @@
     gap: 4px;
   }
   .ed-title h1 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .ed-title .ed-btn {
     padding: 0 7px;

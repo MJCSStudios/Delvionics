@@ -49,8 +49,10 @@ internal sealed class DeckButton : Button
         get => selected;
         set
         {
+            if (selected == value) return;
             selected = value;
             Invalidate();
+            if (IsHandleCreated) AccessibilityNotifyClients(AccessibleEvents.StateChange, -1);
         }
     }
 
@@ -66,6 +68,37 @@ internal sealed class DeckButton : Button
             AccessibleDescription = value;
             Invalidate();
         }
+    }
+
+    /// <inheritdoc />
+    protected override AccessibleObject CreateAccessibilityInstance() =>
+        Look == DeckButtonStyle.Tab ? new TabAccessibleObject(this) : base.CreateAccessibilityInstance();
+
+    private sealed class TabAccessibleObject(DeckButton owner) : Control.ControlAccessibleObject(owner)
+    {
+        public override AccessibleRole Role => AccessibleRole.PageTab;
+        public override string? DefaultAction => "Switch section";
+        public override void DoDefaultAction() => owner.PerformClick();
+        public override AccessibleStates State => base.State | AccessibleStates.Selectable |
+            (owner.Selected ? AccessibleStates.Selected : AccessibleStates.None);
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (Look == DeckButtonStyle.Tab && e.KeyCode is Keys.Left or Keys.Right or Keys.Home or Keys.End && Parent is not null)
+        {
+            DeckButton[] tabs = Parent.Controls.OfType<DeckButton>().Where(button => button.Look == DeckButtonStyle.Tab)
+                .OrderBy(button => button.Left).ToArray();
+            int current = Array.IndexOf(tabs, this);
+            int next = e.KeyCode == Keys.Home ? 0 : e.KeyCode == Keys.End ? tabs.Length - 1
+                : (current + (e.KeyCode == Keys.Right ? 1 : tabs.Length - 1)) % tabs.Length;
+            tabs[next].Focus();
+            tabs[next].PerformClick();
+            e.Handled = e.SuppressKeyPress = true;
+            return;
+        }
+        base.OnKeyDown(e);
     }
 
     /// <inheritdoc />
@@ -92,7 +125,7 @@ internal sealed class DeckButton : Button
         bool lit = hover && Enabled;
         RectangleF all = new(0, 0, Width, Height);
         g.Clear(Parent?.BackColor ?? Theme.Background);
-        Color ink = Enabled ? Theme.Text : Theme.Muted;
+        Color ink = Enabled ? Theme.Text : Theme.Disabled;
         Font font = Draw.Font(TextSize * s, Look is DeckButtonStyle.Outline || Look == DeckButtonStyle.Tab && selected);
         if (Look == DeckButtonStyle.Tab && Parent is Control strip)
         {
@@ -173,6 +206,8 @@ internal sealed class TextView : Control
     private bool Strong { get; }
     private StringAlignment Align { get; }
     internal bool Wrap { get; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool AnnounceChanges { get; init; }
 
     /// <inheritdoc />
     public override Size GetPreferredSize(Size proposedSize) =>
@@ -185,6 +220,12 @@ internal sealed class TextView : Control
     protected override void OnTextChanged(EventArgs e)
     {
         base.OnTextChanged(e);
+        AccessibleName = Text;
+        if (IsHandleCreated)
+        {
+            AccessibilityNotifyClients(AccessibleEvents.NameChange, -1);
+            if (AnnounceChanges) AccessibilityNotifyClients(AccessibleEvents.SystemAlert, -1);
+        }
         Invalidate();
     }
 
@@ -236,12 +277,14 @@ internal sealed class DeckToggle : CheckBox
         Graphics g = e.Graphics;
         float s = Draw.Scale(this);
         g.Clear(Parent?.BackColor ?? Theme.Panel);
-        Draw.Text(g, Text, Draw.Font(16 * s), Enabled ? Theme.Text : Theme.Muted, new RectangleF(0, 0, Width - 70 * s, Height));
+        Draw.Text(g, Text, Draw.Font(16 * s), Enabled ? Theme.Text : Theme.Disabled, new RectangleF(0, 0, Width - 70 * s, Height));
         RectangleF track = new(Width - 58 * s, (Height - 30 * s) / 2, 58 * s, 30 * s);
-        Color fill = !Enabled ? Theme.Line : Checked ? Theme.Accent : Theme.Line;
+        Color fill = SystemInformation.HighContrast ? (Checked ? SystemColors.Highlight : SystemColors.Window)
+            : !Enabled ? Theme.Line : Checked ? Theme.Accent : Theme.Line;
         Draw.Box(g, track, 15 * s, fill, fill, Checked && Enabled ? Theme.Accent : Theme.Muted, s);
         float knob = 22 * s;
-        using SolidBrush brush = new(Enabled ? Color.White : Theme.Muted);
+        using SolidBrush brush = new(!Enabled ? Theme.Disabled : SystemInformation.HighContrast
+            ? (Checked ? SystemColors.HighlightText : SystemColors.WindowText) : Color.White);
         g.FillEllipse(brush, Checked ? track.Right - knob - 4 * s : track.Left + 4 * s, track.Top + 4 * s, knob, knob);
         DeckButton.Focus(g, this, s, Focused && ShowFocusCues);
     }
@@ -264,7 +307,7 @@ internal sealed class DeckCombo : ComboBox
     protected override void OnPaint(PaintEventArgs e)
     {
         float s = Draw.Scale(this);
-        Color ink = Enabled ? Theme.Text : Theme.Muted;
+        Color ink = Enabled ? Theme.Text : Theme.Disabled;
         e.Graphics.Clear(Parent?.BackColor ?? Theme.Panel);
         Draw.Box(e.Graphics, new RectangleF(0, 0, Width, Height), 6 * s, Theme.Field, Theme.Field, Focused ? Theme.Accent : Theme.Muted, 1.3f * s);
         Draw.Text(e.Graphics, SelectedItem as string ?? string.Empty, Draw.Font(15 * s), ink, new RectangleF(14 * s, 0, Width - 52 * s, Height));
@@ -330,7 +373,7 @@ internal sealed class QrView : Button
             Color ink = Enabled ? Theme.Accent : Theme.Muted;
             Draw.Box(g, all, 6 * s, Theme.Field, Theme.Field, Enabled ? Theme.Accent : Theme.Line, s);
             Draw.Icon(g, "qr", new RectangleF((Width - 54 * s) / 2, 36 * s, 54 * s, 54 * s), ink, 1.3f);
-            Draw.Text(g, Enabled ? "Show QR code" : "No network chosen", Draw.Font(Theme.BodySize * s, true), Enabled ? Theme.Text : Theme.Muted,
+            Draw.Text(g, Enabled ? "Show QR code" : "No network chosen", Draw.Font(Theme.BodySize * s, true), Enabled ? Theme.Text : Theme.Disabled,
                 new RectangleF(0, 100 * s, Width, 26 * s), StringAlignment.Center);
         }
         DeckButton.Focus(g, this, s, Focused && ShowFocusCues);
@@ -390,7 +433,7 @@ internal sealed class DeckMenuRenderer : ToolStripRenderer
     /// <inheritdoc />
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
-        e.TextColor = e.Item.Enabled ? Theme.Text : Theme.Muted;
+        e.TextColor = e.Item.Enabled ? Theme.Text : Theme.Disabled;
         base.OnRenderItemText(e);
     }
 

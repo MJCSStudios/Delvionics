@@ -37,7 +37,8 @@ internal static class Draw
     };
 
     /// <summary>Pixels per design unit on the control's current monitor.</summary>
-    internal static float Scale(Control control) => control.DeviceDpi / 96f;
+    internal static float Scale(Control control) => control.FindForm() is StatusForm form
+        ? form.LayoutScale : control.DeviceDpi / 96f * Theme.TextScale;
 
     /// <summary>A cached UI font in physical pixels, so text always matches the scaled layout.</summary>
     internal static Font Font(float pixels, bool strong = false)
