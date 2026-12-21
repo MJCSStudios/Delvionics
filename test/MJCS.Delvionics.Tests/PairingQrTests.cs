@@ -1,6 +1,4 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
+using MJCS.Delvionics.Companion.Pairing;
 using System.Drawing;
 using System.Net;
 using ZXing;

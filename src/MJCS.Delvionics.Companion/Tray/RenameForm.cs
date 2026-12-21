@@ -1,5 +1,4 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
+using MJCS.Delvionics.Companion.Devices;
 using System.Windows.Forms;
 
 namespace MJCS.Delvionics.Companion.Tray;

@@ -1,5 +1,9 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
+using MJCS.Delvionics.Companion.Devices;
+using MJCS.Delvionics.Companion.GameIntegration;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
+using MJCS.Delvionics.Companion.Pairing;
+using MJCS.Delvionics.Companion.Tray.Controls;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
