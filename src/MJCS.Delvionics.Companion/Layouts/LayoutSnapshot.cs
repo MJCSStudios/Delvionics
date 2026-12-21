@@ -10,7 +10,7 @@ internal sealed record LayoutSnapshot(int Revision, DashboardLayout? Layout)
             page.Tiles is { Length: <= 48 } && page.Tiles.All(ValidTile));
 
     private static bool ValidTile(DashboardTile? tile) =>
-        tile is { Kind: "action" or "widget", Width: >= 1 and <= 3, Color: >= 0 and <= 4 } &&
+        tile is { Kind: "action" or "widget", Width: >= 1 and <= 3, Color: >= 0 and <= 4, Height: 0.5 or 1 } &&
         Text(tile.Label, 32) && Identifier(tile.Icon) && Identifier(tile.Key, true);
 
     private static bool Identifier(string? value, bool key = false) =>

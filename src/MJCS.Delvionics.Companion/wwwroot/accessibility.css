@@ -33,9 +33,10 @@ header button,
     width: 44px;
     height: 44px;
 }
+/* One track is half a tile; two tracks plus the gap preserve the original 6.5rem minimum. */
 .dw-grid,
 .ed-grid {
-    grid-auto-rows: minmax(6.5rem, auto);
+    grid-auto-rows: minmax(calc((6.5rem - var(--tile-gap)) / 2), auto);
 }
 .key small,
 .dw-tile small,

@@ -4,7 +4,7 @@ Pair and remember the browser. Select **Edit** (pencil) to start from your saved
 
 - Use **Screens** to organize pages. Start from a template or an empty screen. You can keep up to 10 screens with 48 tiles each.
 - Use **Add** for a telemetry widget or game action. A game button can only fire when the game offers that action. Check your seat and game mode if it is unavailable.
-- Drag a dotted handle onto another tile to change order. Alternatively select the tile and use Earlier or Later. Adjust its width, label and appearance. The grid wraps to fit the display.
+- Drag a dotted handle onto another tile to change order. Alternatively select the tile and use Earlier or Later. Adjust its width, label and appearance. Choose **Tile height → Half** for a compact tile or **Full** for its original height. Height is saved and included in JSON exports; older layouts default to Full. The grid wraps to fit the display.
 - **Undo** steps back through draft changes. **Cancel** discards them. **Save** writes the full layout to the PC for this remembered browser. Other paired browsers keep their own screens.
 
 ## Backup and transfer

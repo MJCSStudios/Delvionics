@@ -249,6 +249,9 @@ function createWidgets() {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'dw-tile';
+        const half = tile.height === 0.5;
+        button.classList.toggle('dw-half', half);
+        button.style.gridRow = 'span ' + (half ? 1 : 2);
         button.style.gridColumn = 'span ' + tile.width;
         button.style.setProperty('--accent', colors[tile.color] || colors[0]);
         // Never pass imported names, icon paths, ids, or readings into HTML.
@@ -263,7 +266,7 @@ function createWidgets() {
             button.title = tile.key;
         } else if (tile.key === 'status') {
             button.classList.add('dw-stats');
-            button.style.gridRow = 'span 2';
+            button.style.gridRow = 'span ' + (half ? 2 : 4);
             button.innerHTML = '<small></small>';
             text(button.firstChild!, tile.label);
             refs.rows = ui.meters.map(([label, icon, key], index) => {
@@ -382,6 +385,7 @@ function createWidgets() {
                 'dw-flight',
                 tiles[6]?.key === 'status' &&
                     tiles[6].width === 3 &&
+                    tiles.slice(0, 7).every((t) => (t.height ?? 1) === 1) &&
                     tiles
                         .slice(0, 6)
                         .every((t) => t.kind === 'widget' && t.width === 1 && definitions.get(t.key)?.instrument),
