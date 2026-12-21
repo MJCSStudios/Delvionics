@@ -23,6 +23,9 @@ jobs:
       - name: Verify automatic release versioning
         shell: pwsh
         run: test/ReleaseVersion.Tests.ps1
+      - name: Verify release trigger selection
+        shell: pwsh
+        run: test/ReleaseTrigger.Tests.ps1
       - run: dotnet test MJCS.Delvionics.slnx -c Release --no-restore --nologo --logger trx --results-directory TestResults
       - name: Package portable Windows build
         shell: pwsh
