@@ -1,6 +1,5 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Updates;
 using System.Net;
 using System.Text;
 using System.Text.Json;

@@ -1,3 +1,8 @@
+using MJCS.Delvionics.Companion.GameIntegration;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
+using MJCS.Delvionics.Companion.Tray.Controls;
+using MJCS.Delvionics.Companion.Updates;
 using MJCS.Delvionics.Core;
 using MJCS.Delvionics.Game;
 using System.Diagnostics;

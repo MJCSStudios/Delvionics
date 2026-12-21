@@ -1,11 +1,11 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
+using Microsoft.AspNetCore.Builder;
+using MJCS.Delvionics.Companion.Devices;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Pairing;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using Microsoft.AspNetCore.Builder;
 
 namespace MJCS.Delvionics.Tests;
 

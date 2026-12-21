@@ -1,6 +1,6 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
+
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Firewall decisions and the rule's scope. Nothing here changes the firewall.</summary>
