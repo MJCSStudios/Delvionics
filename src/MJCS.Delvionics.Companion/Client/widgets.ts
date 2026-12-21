@@ -120,11 +120,10 @@ function createWidgets() {
         widget('crimeStat', 'CrimeStat', 'law', number(''));
         widget('fps', 'Frame rate', 'wave', number(' FPS'));
         widget('armistice', 'Armistice', 'law', toggle('Outside', 'Inside'));
-        widget(
-            'intoxication',
-            'Intoxication',
-            'pill',
-            (v) => ['Sober', 'Mildly intoxicated', 'Intoxicated', 'Overdosed'][Number(v)],
+        widget('intoxication', 'Intoxication', 'pill', (v) =>
+            typeof v === 'number' && Number.isInteger(v)
+                ? ['Sober', 'Mildly intoxicated', 'Intoxicated', 'Overdosed'][v]
+                : missing,
         );
         widget('breathable', 'Air', 'lungs', toggle('Helmet needed', 'Breathable'));
         widget('objectives', 'Objectives', 'mission', (_, s) => ui.format(s?.completed) + ' / ' + ui.format(s?.total));
