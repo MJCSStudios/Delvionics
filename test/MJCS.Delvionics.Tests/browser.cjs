@@ -105,6 +105,46 @@ async function customTab(page) {
   await page.locator('nav button').nth(0).click();
 }
 
+// Profile application and alert preferences survive a reload without triggering any game action.
+async function flightTools(page) {
+  await page.click('#settings');
+  await page.click('#diagnostics-refresh');
+  await page.waitForFunction(() => document.querySelector('#connection-diagnostics').textContent.includes('1 actions available'));
+  await page.check('#alert-fuel');
+  await page.fill('#threshold-fuel', '25');
+  await page.locator('#alert-form button').click();
+  await page.fill('#profile-name', '<b>Pilot dashboard</b>');
+  await page.click('#profile-context');
+  assert.equal(await page.inputValue('#profile-ship'), 'Test vessel');
+  assert.equal(await page.inputValue('#profile-role'), 'Pilot');
+  await page.locator('#profile-form button[type="submit"], #profile-form button:not([type])').click();
+  assert.equal(await page.locator('#profile-list b').count(), 0);
+  await page.click('#done');
+  await page.waitForFunction(() => document.querySelector('#telemetry-alerts').textContent.includes('Hydrogen fuel 21%'));
+  await page.locator('#profile-suggestion').getByRole('button', {name:'Switch profile', exact:true}).click();
+  await page.waitForSelector('body.saved-layout');
+  await page.click('#settings');
+  assert.match(await page.textContent('#profile-list'), /\(applied\)/);
+  await page.click('#done');
+  await page.click('#layout-edit');
+  assert.equal(await page.locator('#profile-suggestion button').count(), 0);
+  await page.click('#ed-save');
+  await page.waitForFunction(() => !window.deckLayouts.editing);
+  await page.click('#settings');
+  assert.doesNotMatch(await page.textContent('#profile-list'), /\(applied\)/, 'editor saves invalidate the applied profile');
+  await page.click('#done');
+  await page.reload();
+  await page.waitForSelector('.dw-action[title="v_lights"]:enabled');
+  assert.match(await page.textContent('#telemetry-alerts'), /Hydrogen fuel 21%/);
+  await page.click('#settings');
+  assert.match(await page.textContent('#profile-list'), /<b>Pilot dashboard<\/b>/);
+  await page.locator('#profile-list').getByRole('button', {name:'Delete', exact:true}).click();
+  await page.uncheck('#alert-fuel');
+  await page.locator('#alert-form button').click();
+  await page.click('#done');
+  assert.equal(await page.textContent('#telemetry-alerts'), '');
+}
+
 // All changes remain in the draft until Save, including file imports.
 async function layoutEditor(page, width) {
   const post = [];
@@ -281,6 +321,7 @@ async function layoutEditor(page, width) {
       await page.fill('input[type=search]', 'lights');
       assert.equal(await page.inputValue('#actions'), 'v_lights');
       await page.click('#done');
+      await flightTools(page);
       await layoutEditor(page, width);
       await page.click('#settings');
       await page.click('#forget');

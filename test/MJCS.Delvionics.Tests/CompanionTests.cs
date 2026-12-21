@@ -59,6 +59,7 @@ public sealed class CompanionTests
         {
             await game.Connected.Task.WaitAsync(TimeSpan.FromSeconds(4));
             Assert.True(relay.State.Connected);
+            Assert.Equal("connected", relay.ConnectionState);
             Assert.False((await relay.SendAsync(new("V_LIGHTS"), default)).Success);
             Assert.False((await relay.SendAsync(new("v_unknown"), default)).Success);
             Assert.False((await relay.SendAsync(new(null!), default)).Success);
@@ -79,6 +80,7 @@ public sealed class CompanionTests
             await relay.StopAsync(default);
         }
         Assert.False(relay.State.Connected);
+        Assert.Equal("waiting", relay.ConnectionState);
         Assert.Empty(relay.State.Actions);
         Assert.False((await relay.SendAsync(new("v_lights"), default)).Success);
         Assert.Single(game.Inputs);
@@ -96,6 +98,7 @@ public sealed class CompanionTests
             await relay.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(4));
             Assert.Equal(1, game.StreamAttempts);
             Assert.False(relay.State.Connected);
+            Assert.Equal("rejected", relay.ConnectionState);
         }
         finally
         {
@@ -151,6 +154,8 @@ public sealed class CompanionTests
             using HttpClient client = new(handler) { BaseAddress = origin, Timeout = TimeSpan.FromSeconds(5) };
             using HttpResponseMessage denied = await client.GetAsync("/state");
             Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+            using HttpResponseMessage deniedDiagnostics = await client.GetAsync("/diagnostics");
+            Assert.Equal(HttpStatusCode.Unauthorized, deniedDiagnostics.StatusCode);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "invalid");
             using HttpResponseMessage refused = await client.PostAsJsonAsync("/action", new ActionRequest("v_lights"));
             Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
@@ -162,6 +167,12 @@ public sealed class CompanionTests
             Assert.True(current.Headers.CacheControl?.NoStore);
             DeckState? snapshot = await current.Content.ReadFromJsonAsync<DeckState>();
             Assert.True(snapshot?.Connected);
+            using HttpResponseMessage diagnostics = await client.GetAsync("/diagnostics");
+            Assert.True(diagnostics.Headers.CacheControl?.NoStore);
+            using System.Text.Json.JsonDocument diagnosticData = System.Text.Json.JsonDocument.Parse(await diagnostics.Content.ReadAsStringAsync());
+            Assert.Equal(2, diagnosticData.RootElement.EnumerateObject().Count());
+            Assert.Equal("connected", diagnosticData.RootElement.GetProperty("telemetry").GetString());
+            Assert.Equal(1, diagnosticData.RootElement.GetProperty("availableActions").GetInt32());
             game.Release.TrySetResult();
             using HttpResponseMessage accepted = await client.PostAsJsonAsync("/action", new ActionRequest("v_lights"));
             Assert.DoesNotContain("PC-only detail", await accepted.Content.ReadAsStringAsync());
@@ -173,6 +184,15 @@ public sealed class CompanionTests
         {
             await app.StopAsync();
         }
+    }
+
+    /// <summary>A companion without a game passphrase explains that telemetry is disabled.</summary>
+    [Fact]
+    public void DiagnosticsIdentifyMissingPassphrase()
+    {
+        using NoGameClient game = new();
+        using GameRelay relay = new(game, NullLogger<GameRelay>.Instance);
+        Assert.Equal("needs-passphrase", relay.ConnectionState);
     }
 
     /// <summary>Simulates a stream and one in-flight command without introducing timing sleeps.</summary>

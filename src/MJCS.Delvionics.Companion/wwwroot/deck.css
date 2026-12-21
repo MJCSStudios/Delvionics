@@ -600,6 +600,24 @@ dialog .remember input { width:20px; height:20px; accent-color:var(--c) }
 #appSettings .hint { margin: 4px 0 8px; font-size: 0.8125rem; color: var(--mut) }
 #appSettings .hint:empty { display: none }
 
+/* Profiles and alerts use ordinary forms so they work with touch, keyboard and screen readers. */
+#flightSettings { border-top:1px solid var(--line); margin-top:18px }
+#flightSettings h3 { color:var(--c); margin:18px 0 6px; font-size:0.9375rem }
+#flightSettings .hint { color:var(--mut); font-size:0.8125rem; line-height:1.5 }
+.profile-row { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; border-bottom:1px solid var(--line) }
+.profile-row span { flex:1 0 100%; overflow-wrap:anywhere }
+.tools-buttons { display:flex; flex-wrap:wrap; gap:8px }
+.tools-buttons button { flex:1 1 180px }
+.alert-rule { display:grid; grid-template-columns:minmax(0,1fr) 76px 18px; gap:8px; align-items:center }
+.alert-rule input[type=number] { width:100%; min-width:0 }
+#flight-notices { max-width:1280px; margin:12px auto; padding:12px 18px; border:1px solid var(--a); border-radius:10px; background:#231f19 }
+#flight-notices[hidden] { display:none }
+#telemetry-alerts { color:var(--a); margin:0; line-height:1.6 }
+#telemetry-alerts:empty { display:none }
+#profile-suggestion { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+#profile-suggestion:empty { display:none }
+#telemetry-alerts:not(:empty) + #profile-suggestion:not(:empty) { margin-top:10px }
+
 /* Installed app: respect notches and home indicators when there is no browser chrome. */
 @media (display-mode: standalone) {
   header { padding-top: env(safe-area-inset-top) }
