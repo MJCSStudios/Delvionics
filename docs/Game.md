@@ -14,7 +14,7 @@ No firewall rule is needed for the game endpoint. The adapter only uses local HT
 
 ## Protocol and lifecycle
 
-The [protocol folder](../src/Game/Protocol) contains the unmodified upstream v1 schemas, original licence, copyright notice and source revision. The project builds C# request and response classes with Grpc.Tools. No Rust runtime or Stream Deck installation is required. Only the PC project depends on gRPC.
+The [protocol folder](../src/MJCS.Delvionics.Game/Protocol) contains the unmodified upstream v1 schemas, original licence, copyright notice and source revision. The project builds C# request and response classes with Grpc.Tools. No Rust runtime or Stream Deck installation is required. Only the PC project depends on gRPC.
 
 The service name is `sc.game.telemetry.v1.GameTelemetryService`. Each request carries the metadata header `authorization` with a case-sensitive `Bearer ` prefix and the telemetry passphrase.
 
@@ -52,7 +52,7 @@ Contract details may arrive only once per revision. The mapper retains them in m
 
 ## Verification
 
-Run `dotnet test test/Tests --filter FullyQualifiedName~GameTests` from the project root. Tests exercise the generated client through a synthetic HTTP handler that reads and writes actual gRPC-framed protobuf bytes. They require neither the game nor real credentials.
+Run `dotnet test test/MJCS.Delvionics.Tests --filter FullyQualifiedName~GameTests` from the project root. Tests exercise the generated client through a synthetic HTTP handler that reads and writes actual gRPC-framed protobuf bytes. They require neither the game nor real credentials.
 
 For a live smoke test, compare instruments while landed, toggle lights once and check the returning telemetry, then leave the pilot seat and verify ship readings clear. Disconnect the game and check that no actions remain available. Local tests cannot verify the installed game's settings, build compatibility, or the state of its input maps.
 

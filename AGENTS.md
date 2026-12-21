@@ -2,7 +2,7 @@
 
 ## Project
 - .NET 10 ASP.NET Core MVC dashboard with a Windows Forms tray companion.
-- Namespace: MJCS.Delvionics. Production code: src/. Tests: test/Tests/.
+- Project namespaces: MJCS.Delvionics.Core, MJCS.Delvionics.Game, MJCS.Delvionics.Companion, and MJCS.Delvionics.Tests. Production code: src/. Tests: test/MJCS.Delvionics.Tests/.
 - Use explicit C# variable types whenever the type can be named. Maintain XML documentation and useful inline comments for changed code. Keep dependencies lightweight.
 
 ## Keep context focused
@@ -24,20 +24,20 @@
 ## Task map (open only relevant entries)
 | Task | Start here | Relevant tests/docs |
 | --- | --- | --- |
-| Tray window, tabs, colors | src/Companion/Tray/StatusForm.cs, Theme.cs, DeckControls.cs, DesktopCard.cs, Draw.cs | TrayTests.cs, DesktopTests.cs; docs/Companion.md |
-| Tray lifecycle and startup | src/Companion/Tray/TrayApplication.cs, src/Companion/StartupRegistration.cs, SingleInstance.cs | TrayTests.cs, DesktopTests.cs |
-| Dashboard visuals and telemetry display | src/Companion/Views/Deck/Index.cshtml, wwwroot/deck.css, render.js | DashboardTests.cs; docs/App.md |
-| Layout starters, widgets, drag/drop | src/Companion/wwwroot/widgets.js, layouts.js, editor.js and corresponding CSS | LayoutTests.cs; docs/Layouts.md |
-| Layout persistence and paired devices | src/Companion/LayoutEndpoints.cs, DeviceStore.cs, DeviceEndpoints.cs | LayoutTests.cs, DeviceStoreTests.cs; docs/Devices.md |
-| Pairing and QR | src/Companion/PairingPin.cs, PairingSession.cs, PairingLink.cs, PairingQr.cs | PairingPinTests.cs, PairingQrTests.cs |
-| Browser connection and PWA | src/Companion/wwwroot/connection.js, app.js, sw.js, manifest.webmanifest | PwaTests.cs, pwa.test.cjs, browser.cjs; docs/App.md |
-| Game connection, actions, telemetry | src/Game/GameClient.cs, TelemetryMapper.cs, src/Core/, src/Companion/GameRelay.cs, GameProfile.cs | GameTests.cs, StateStreamTests.cs; docs/Game.md |
-| Hosting, network, HTTPS | src/Companion/CompanionHost.cs, CompanionOptions.cs, LanSettings.cs, TlsIdentity.cs, LocalAuthority.cs, FirewallAccess.cs | CompanionTests.cs, LanSettingsTests.cs, TlsTests.cs, AuthorityTests.cs, FirewallTests.cs |
-| Publishing | tools/publish-single.ps1, tools/publish-pc.ps1, src/Companion/Companion.csproj | PortableTests.cs; README build section |
+| Tray window, tabs, colors | src/MJCS.Delvionics.Companion/Tray/StatusForm.cs, Theme.cs, DeckControls.cs, DesktopCard.cs, Draw.cs | TrayTests.cs, DesktopTests.cs; docs/Companion.md |
+| Tray lifecycle and startup | src/MJCS.Delvionics.Companion/Tray/TrayApplication.cs, src/MJCS.Delvionics.Companion/StartupRegistration.cs, SingleInstance.cs | TrayTests.cs, DesktopTests.cs |
+| Dashboard visuals and telemetry display | src/MJCS.Delvionics.Companion/Views/Deck/Index.cshtml, wwwroot/deck.css, render.js | DashboardTests.cs; docs/App.md |
+| Layout starters, widgets, drag/drop | src/MJCS.Delvionics.Companion/wwwroot/widgets.js, layouts.js, editor.js and corresponding CSS | LayoutTests.cs; docs/Layouts.md |
+| Layout persistence and paired devices | src/MJCS.Delvionics.Companion/LayoutEndpoints.cs, DeviceStore.cs, DeviceEndpoints.cs | LayoutTests.cs, DeviceStoreTests.cs; docs/Devices.md |
+| Pairing and QR | src/MJCS.Delvionics.Companion/PairingPin.cs, PairingSession.cs, PairingLink.cs, PairingQr.cs | PairingPinTests.cs, PairingQrTests.cs |
+| Browser connection and PWA | src/MJCS.Delvionics.Companion/wwwroot/connection.js, app.js, sw.js, manifest.webmanifest | PwaTests.cs, pwa.test.cjs, browser.cjs; docs/App.md |
+| Game connection, actions, telemetry | src/MJCS.Delvionics.Game/GameClient.cs, TelemetryMapper.cs, src/MJCS.Delvionics.Core/, src/MJCS.Delvionics.Companion/GameRelay.cs, GameProfile.cs | GameTests.cs, StateStreamTests.cs; docs/Game.md |
+| Hosting, network, HTTPS | src/MJCS.Delvionics.Companion/CompanionHost.cs, CompanionOptions.cs, LanSettings.cs, TlsIdentity.cs, LocalAuthority.cs, FirewallAccess.cs | CompanionTests.cs, LanSettingsTests.cs, TlsTests.cs, AuthorityTests.cs, FirewallTests.cs |
+| Publishing | tools/publish-single.ps1, tools/publish-pc.ps1, src/MJCS.Delvionics.Companion/MJCS.Delvionics.Companion.csproj | PortableTests.cs; README build section |
 
-Paths in the tests column are relative to test/Tests/. Browser files after the first wwwroot path are in the same directory; tray helper names are in src/Companion/Tray/.
+Paths in the tests column are relative to test/MJCS.Delvionics.Tests/. Browser files after the first wwwroot path are in the same directory; tray helper names are in src/MJCS.Delvionics.Companion/Tray/.
 
 ## Commands
-- Focused tests: `dotnet test test/Tests/Tests.csproj -c Release --filter FullyQualifiedName~LayoutTests --nologo -v minimal` (replace the filter for the task).
+- Focused tests: `dotnet test test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj -c Release --filter FullyQualifiedName~LayoutTests --nologo -v minimal` (replace the filter for the task).
 - Full suite: `dotnet test MJCS.Delvionics.slnx -c Release --nologo -v minimal`.
 - Use `--no-restore` only when dependencies are already restored and unchanged.

@@ -48,7 +48,7 @@ See the [README](README.md) for running the companion and optional browser check
 Choose checks that demonstrate the changed behavior, including relevant failure cases. Add or update regression tests for behavior changes where practical; explain any coverage gap. Start with focused tests while developing, for example:
 
 ```powershell
-dotnet test test/Tests/Tests.csproj -c Release --filter FullyQualifiedName~LayoutTests --nologo -v minimal
+dotnet test test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj -c Release --filter FullyQualifiedName~LayoutTests --nologo -v minimal
 ```
 
 Replace the filter with the relevant test class. Run the full suite before submitting code changes. For publishing, dependency or packaging changes, also run:

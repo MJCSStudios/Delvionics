@@ -12,8 +12,8 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 
 string root = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
-string web = Path.Combine(root, "src", "Companion", "wwwroot", "icons");
-string ico = Path.Combine(root, "src", "Companion", "Delvionics.ico");
+string web = Path.Combine(root, "src", "MJCS.Delvionics.Companion", "wwwroot", "icons");
+string ico = Path.Combine(root, "src", "MJCS.Delvionics.Companion", "Delvionics.ico");
 Directory.CreateDirectory(web);
 
 SavePng(Render(192, maskable: false), Path.Combine(web, "icon-192.png"));
