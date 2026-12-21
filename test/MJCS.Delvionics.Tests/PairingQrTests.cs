@@ -39,7 +39,8 @@ public sealed class PairingQrTests
         for (int y = 0; y < bitmap.Height; y++)
             for (int x = 0; x < bitmap.Width; x++)
                 pixels[y * bitmap.Width + x] = (byte)(bitmap.GetPixel(x, y).GetBrightness() * 255);
-        BarcodeReaderGeneric reader = new();
+        // This fixture has an exact, unrotated generated symbol; skip camera-image detection heuristics.
+        BarcodeReaderGeneric reader = new() { Options = new() { PureBarcode = true } };
         Result result = reader.Decode(pixels, bitmap.Width, bitmap.Height, RGBLuminanceSource.BitmapFormat.Gray8);
         Assert.NotNull(result);
         Assert.Equal(BarcodeFormat.QR_CODE, result.BarcodeFormat);
