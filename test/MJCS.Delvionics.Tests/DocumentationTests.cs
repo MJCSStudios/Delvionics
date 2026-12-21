@@ -16,6 +16,7 @@ using System.Windows.Forms;
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Opt-in documentation images rendered from isolated fixtures, without real devices or game data.</summary>
+[Collection(DesktopCollection.Name)]
 public sealed class DocumentationTests
 {
     /// <summary>Generate phone, tablet and tray mockups only when a documentation output folder is requested.</summary>

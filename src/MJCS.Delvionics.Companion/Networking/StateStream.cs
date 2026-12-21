@@ -37,7 +37,7 @@ internal static class StateStream
         using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, stopping);
         CancellationToken token = linked.Token;
         string bearer = context.Request.Headers.Authorization.ToString();
-        string? cookie = context.Request.Cookies[DeviceEndpoints.Cookie];
+        string? cookie = DeviceEndpoints.Credential(context);
 
         context.Response.ContentType = "text/event-stream";
         context.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();

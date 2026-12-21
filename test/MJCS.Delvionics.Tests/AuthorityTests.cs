@@ -14,6 +14,7 @@ namespace MJCS.Delvionics.Tests;
 
 /// <summary>The optional local CA: restricted, persisted with DPAPI, renewed, swappable live and never silently bypassed.</summary>
 [SupportedOSPlatform("windows")]
+[Collection(DesktopCollection.Name)]
 public sealed class AuthorityTests
 {
     private static readonly IPAddress Lan = IPAddress.Parse("192.168.1.17");

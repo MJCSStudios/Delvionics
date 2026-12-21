@@ -4,6 +4,7 @@ using System.Windows.Forms;
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Exercise real dialog controls, validation, cancellation and secret clearing without manual input.</summary>
+[Collection(DesktopCollection.Name)]
 public sealed class DialogTests
 {
     /// <summary>Invalid input keeps the dialog open and explains how to correct it.</summary>
