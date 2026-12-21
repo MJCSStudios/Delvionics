@@ -11,9 +11,9 @@
     <None Include="../../tools/publish-pc.ps1" Link="publish-pc.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/MJCS.Delvionics.Core/MJCS.Delvionics.Core.csproj" />
