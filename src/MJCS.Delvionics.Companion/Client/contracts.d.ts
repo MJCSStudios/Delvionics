@@ -6,6 +6,7 @@ interface DeckTile {
     icon: string;
     width: number;
     color: number;
+    height?: number;
 }
 interface DeckPage {
     name: string;
