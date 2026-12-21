@@ -4,6 +4,16 @@
 
 MJCS Delvionics runs in your browser. The PC companion serves the MVC page, CSS and plain JavaScript. There is no app store and no cloud account. Where the device trusts the certificate, the same page can be installed as a standalone app. The console is dark in both portrait and landscape.
 
+## Profiles, alerts and diagnostics
+
+Open the sliders menu to manage **Ship and role profiles**, **Telemetry alerts** and **Connection diagnostics**.
+
+- **Profiles:** save the current dashboard with a name and optional exact ship name and role. **Use current ship and role** fills the match rule from live telemetry. A matching profile is suggested above the dashboard; switching always needs a tap. A ship-and-role match takes priority over a match for only one. **Dismiss** hides a suggestion until the ship or role changes. Up to 20 profiles can be kept in this browser. **Update layout** replaces a profile's snapshot with the current saved dashboard; save editor changes first. **Delete** removes the snapshot without changing the displayed layout. To switch, connect and remember the browser and finish editing. Applying a profile replaces this browser's layout on the PC and uses the same revision checks as editor saves. Save your current dashboard as a profile before switching if you want to keep it.
+- **Alerts:** enable individual percentage thresholds for hydrogen fuel, quantum fuel, shields, hull, oxygen, health, food and hydration, then select **Save alert settings**. The default editable threshold is 20%; all alerts start disabled. A reading at or below its threshold shows a persistent banner. It clears after recovering more than three percentage points above the threshold, or when the reading becomes unavailable. Missing and disconnected readings never raise alerts. Optional sound plays when a warning first appears, with a one-minute cooldown per reading. Enable it with a tap; browser restrictions can prevent audio until you interact again. **Mute sounds for this session** leaves visual warnings visible. Alerts run only while the dashboard is receiving telemetry; they are not background notifications.
+- **Diagnostics:** the panel reports browser network and live stream status. **Check game connection** reads the PC's current telemetry status: missing passphrase, rejected passphrase, waiting for game, or connected. It also reports the advertised action count and explains likely recovery steps. The last-contact time includes stream heartbeats; it is not the age of a game reading. No passphrase, raw game error or desktop configuration is returned. Checks do not send game commands.
+
+Profile libraries, ship match rules and alert preferences are stored locally in this browser, separate from the PC's per-device saved layout. Clearing site data removes them. Layout JSON exports transfer only the current dashboard, not the profile library or alert preferences. No telemetry history or pairing credentials are included in these preferences.
+
 ## Pair a tab
 
 1. Start Delvionics on the PC as described in the [project README](../README.md). Use your own PC and device on a trusted local network.

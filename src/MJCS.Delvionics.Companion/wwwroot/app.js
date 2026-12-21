@@ -1,6 +1,7 @@
 'use strict';
 // Installable app shell, network state and the keep-screen-awake preference.
-// Only the wake preference ('1' or '0') is written to browser storage. No telemetry, token or credential is stored.
+// This module stores only the wake preference. Flight tools and custom buttons store their own preferences.
+// No telemetry, token or credential is stored.
 (() => {
   const KEY = 'stardeck.keepAwake';
   const listeners = new Set();

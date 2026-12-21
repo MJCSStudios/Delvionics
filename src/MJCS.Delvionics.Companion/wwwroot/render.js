@@ -698,6 +698,7 @@
     const previous = metric(selected).name;
     const ship = snapshot.ship;
     snapshot = paired && next?.connected ? next : {};
+    window.deckFlightTools?.update(snapshot);
     const { name, value } = metric(selected);
     if (ship !== snapshot.ship || value === null || name !== previous || !dialog.open || !$('#trace')) {
       history.length = 0;

@@ -27,7 +27,7 @@ public sealed class PwaTests
             using (handler)
             {
                 string html = await http.GetStringAsync("/");
-                foreach (string reference in new[] { "/manifest.webmanifest", "/app.js", "/icons/apple-touch-icon.png", "theme-color" })
+                foreach (string reference in new[] { "/manifest.webmanifest", "/app.js", "/flight-tools.js", "/icons/apple-touch-icon.png", "theme-color" })
                     Assert.Contains(reference, html);
 
                 using HttpResponseMessage manifestResponse = await http.GetAsync("/manifest.webmanifest");
@@ -59,11 +59,11 @@ public sealed class PwaTests
                 foreach (string path in System.Text.RegularExpressions.Regex.Matches(script, "'(/[^']*)'").Select(match => match.Groups[1].Value)
                              .Where(path => path is not "/sw.js"))
                     Assert.Contains(path, CompanionHost.PublicPaths);
-                foreach (string secret in new[] { "'/layout'", "'/state'", "'/events'", "'/action'", "'/pair'", "'/remember'", "'/forget'" })
+                foreach (string secret in new[] { "'/diagnostics'", "'/layout'", "'/state'", "'/events'", "'/action'", "'/pair'", "'/remember'", "'/forget'" })
                     Assert.DoesNotContain(secret, script);
 
                 // Public assets must not open protected endpoints or other files.
-                foreach (string path in new[] { "/state", "/events", "/icons/", "/icons/other.png", "/manifest.json", "/sw.js.map" })
+                foreach (string path in new[] { "/diagnostics", "/state", "/events", "/icons/", "/icons/other.png", "/manifest.json", "/sw.js.map" })
                 {
                     using HttpResponseMessage denied = await http.GetAsync(path);
                     Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);

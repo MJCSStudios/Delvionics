@@ -6,7 +6,7 @@
   const widgets = window.deckWidgets;
   const editor = window.deckEditor;
   let ui, catalog, current = null, revision = 0, index = 0;
-  let editing = false, ready = false, generation = 0, mounted = [];
+  let editing = false, switching = false, ready = false, generation = 0, mounted = [];
   const editButton = $('#layout-edit');
 
   function requireFields(value, keys, where) {
@@ -82,6 +82,7 @@
     current = data.layout === null ? null : validate(data.layout);
     revision = data.revision;
     ready = true;
+    window.deckFlightTools?.layoutChanged();
   }
 
   // Load after the stream authenticates. Never overwrite a draft on tab resume.
@@ -116,6 +117,7 @@
     if (editing) editor.stop();
     editing = false;
     ui.render();
+    window.deckFlightTools?.refresh();
     window.scrollTo(0, 0);
   }
 
@@ -128,6 +130,7 @@
     revision = index = 0;
     mounted = [];
     exit();
+    window.deckFlightTools?.layoutChanged();
   }
 
   async function save(layout, active) {
@@ -150,11 +153,11 @@
   }
 
   async function start() {
-    if (editing) return;
+    if (editing || switching) return;
     if (!paired) return ui.toast('Connect to your PC to edit.');
     if (!ui.remembered()) return window.options('Select Remember this device to save layouts on the PC.');
     if (!ready) await load(true);
-    if (!ready || editing || !paired) return;
+    if (!ready || editing || switching || !paired) return;
     const layout = structuredClone(current || widgets.defaults());
     editing = true;
     try {
@@ -162,11 +165,30 @@
         save, cancel: exit, importFile, exportFile, defaults: widgets.defaults, templates: widgets.templates,
         icon: ui.icon, icons: ui.icons, snapshot: ui.snapshot,
       });
+      window.deckFlightTools?.refresh();
     } catch (error) {
       exit();
       ui.toast('Editor unavailable. Reload the dashboard.');
       console.error(error);
     }
+  }
+
+  // Profiles use the same revision check as the editor; a switch never overwrites another tab's work.
+  async function applyProfile(layout) {
+    if (editing || switching || !ready || !paired || !ui.remembered())
+      throw Error('Connect and remember this browser, then finish editing before switching profiles.');
+    const id = generation;
+    switching = true;
+    try {
+      const response = await request({revision, layout: validate(structuredClone(layout))});
+      if (response.status === 409) throw Error('Another tab changed the layout. Reload before switching profiles.');
+      if (!response.ok) throw Error('Profile switch failed. Check the PC connection.');
+      const data = await response.json();
+      if (id !== generation) throw Error('Connection changed. Reconnect before switching profiles.');
+      setLayout(data);
+      index = 0;
+      ui.render();
+    } finally { switching = false; }
   }
 
   // Use textContent for all labels from the paired device, including imported JSON.
@@ -232,5 +254,7 @@
     editButton.onclick = start;
   }
 
-  window.deckLayouts = {init, load, reset, mount, refresh, get hasSaved() { return !!current; }, get editing() { return editing; }};
+  window.deckLayouts = {init, load, reset, mount, refresh, validate, applyProfile,
+    capture: () => structuredClone(current || widgets.defaults()),
+    get hasSaved() { return !!current; }, get editing() { return editing; }};
 })();
