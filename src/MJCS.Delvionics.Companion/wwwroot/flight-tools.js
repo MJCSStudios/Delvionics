@@ -8,6 +8,7 @@
   let profiles = [], rules = {}, sound = false, muted = false, snapshot = {}, active = '';
   let dismissed = '', busy = false, audio = null, checking = false;
   let transport = 'connecting', lastContact = 0, diagnosis = null;
+  let diagnosticsEpoch = 0;
   const latched = new Set(), played = new Map();
   let root;
   try {
@@ -63,7 +64,7 @@
   }
 
   function beep() {
-    if (!audio || audio.state !== 'running' || document.hidden) return;
+    if (!sound || muted || !audio || audio.state !== 'running' || document.hidden) return;
     const oscillator = audio.createOscillator(), gain = audio.createGain();
     oscillator.frequency.value = 660;
     gain.gain.setValueAtTime(0.06, audio.currentTime);
@@ -74,7 +75,7 @@
   }
 
   function update(next) {
-    if (!!snapshot.connected !== !!next.connected) diagnosis = null;
+    if (!!snapshot.connected !== !!next.connected) invalidateDiagnostics();
     if (snapshot.ship !== next.ship || roleOf(snapshot) !== roleOf(next)) {
       dismissed = '';
       latched.clear();
@@ -169,6 +170,13 @@
       }));
       list.append(row);
     }
+  }
+
+  // Editor saves, reloaded layouts and device resets invalidate the last profile application.
+  function layoutChanged() {
+    active = '';
+    paintProfiles();
+    paintSuggestion();
   }
 
   function settings(container) {
@@ -271,12 +279,13 @@
   async function check() {
     if (checking) return;
     checking = true;
+    const epoch = diagnosticsEpoch;
     const button = root?.querySelector('#diagnostics-refresh');
     if (button) button.disabled = true;
     try {
       const result = await window.deckConnection.diagnostics();
-      diagnosis = result;
-    } catch { diagnosis = null; }
+      if (epoch === diagnosticsEpoch) diagnosis = result;
+    } catch { if (epoch === diagnosticsEpoch) diagnosis = null; }
     finally {
       checking = false;
       if (button) button.disabled = false;
@@ -285,16 +294,21 @@
   }
 
   function connection(state, contact = false) {
-    if (transport !== state) diagnosis = null;
+    if (transport !== state) invalidateDiagnostics();
     transport = state;
     if (contact) lastContact = Date.now();
     // A prior check cannot establish the state of a new connection.
     paintDiagnostics();
   }
 
+  function invalidateDiagnostics() {
+    diagnosticsEpoch++;
+    diagnosis = null;
+  }
+
   document.addEventListener('pointerdown', () => { if (sound && !muted) enableAudio(); }, {once: true});
   document.addEventListener('visibilitychange', paintDiagnostics);
   window.addEventListener('online', paintDiagnostics);
   window.addEventListener('offline', paintDiagnostics);
-  window.deckFlightTools = {settings, update, connection};
+  window.deckFlightTools = {settings, update, connection, layoutChanged, refresh: paintSuggestion};
 })();

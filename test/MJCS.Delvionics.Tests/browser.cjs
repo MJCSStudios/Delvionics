@@ -123,6 +123,16 @@ async function flightTools(page) {
   await page.waitForFunction(() => document.querySelector('#telemetry-alerts').textContent.includes('Hydrogen fuel 21%'));
   await page.locator('#profile-suggestion').getByRole('button', {name:'Switch profile', exact:true}).click();
   await page.waitForSelector('body.saved-layout');
+  await page.click('#settings');
+  assert.match(await page.textContent('#profile-list'), /\(applied\)/);
+  await page.click('#done');
+  await page.click('#layout-edit');
+  assert.equal(await page.locator('#profile-suggestion button').count(), 0);
+  await page.click('#ed-save');
+  await page.waitForFunction(() => !window.deckLayouts.editing);
+  await page.click('#settings');
+  assert.doesNotMatch(await page.textContent('#profile-list'), /\(applied\)/, 'editor saves invalidate the applied profile');
+  await page.click('#done');
   await page.reload();
   await page.waitForSelector('.dw-action[title="v_lights"]:enabled');
   assert.match(await page.textContent('#telemetry-alerts'), /Hydrogen fuel 21%/);
