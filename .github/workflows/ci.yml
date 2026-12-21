@@ -18,6 +18,9 @@ jobs:
         with:
           node-version: '24'
       - run: dotnet restore MJCS.Delvionics.slnx --locked-mode
+      - name: Verify automatic release versioning
+        shell: pwsh
+        run: test/ReleaseVersion.Tests.ps1
       - run: dotnet test MJCS.Delvionics.slnx -c Release --no-restore --nologo --logger trx --results-directory TestResults
       - name: Package portable Windows build
         shell: pwsh
