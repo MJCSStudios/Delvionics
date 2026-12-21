@@ -1,6 +1,6 @@
 # Building and releasing Delvionics
 
-CI runs the full .NET test suite and Node script tests on Windows for pushes and pull requests, then packages a portable Windows build. Download the EXE, documentation ZIP and checksums from the portable-win-x64 workflow artifact (retained for seven days); versioned public downloads belong in GitHub Releases. GitHub Actions are pinned to commit IDs; Dependabot proposes weekly action and NuGet updates. NuGet lock files are committed and CI restores in locked mode. The single-file publish has its own `src/Companion/packages.single.lock.json` because its runtime and bundler dependencies differ. After an intentional dependency change, refresh both with normal restore and `dotnet restore src/Companion -p:DelvionicsSingleFile=true`, then review and commit the lock files.
+CI runs the full .NET test suite and Node script tests on Windows for pushes and pull requests, then packages a portable Windows build. Download the EXE, documentation ZIP and checksums from the portable-win-x64 workflow artifact (retained for seven days); versioned public downloads belong in GitHub Releases. GitHub Actions are pinned to commit IDs; Dependabot proposes weekly action and NuGet updates. NuGet lock files are committed and CI restores in locked mode. The single-file publish has its own `src/MJCS.Delvionics.Companion/packages.single.lock.json` because its runtime and bundler dependencies differ. After an intentional dependency change, refresh both with normal restore and `dotnet restore src/MJCS.Delvionics.Companion -p:DelvionicsSingleFile=true`, then review and commit the lock files.
 
 ## First-time repository setup
 
@@ -36,4 +36,4 @@ An automatic replacement updater is deferred until releases have publisher authe
 
 ## Refresh documentation mockups
 
-Install the optional `playwright-core` dependency described in the README, set `DELVIONICS_SCREENSHOTS` to the absolute `docs/images` path, and run `dotnet test test/Tests/Tests.csproj -c Release --filter FullyQualifiedName~DocumentationTests`. Clear that environment variable afterward. The fixture renders a phone, tablet and Windows tray from simulated data with a reserved example address and no usable pairing code. Review all generated images before committing them.
+Install the optional `playwright-core` dependency described in the README, set `DELVIONICS_SCREENSHOTS` to the absolute `docs/images` path, and run `dotnet test test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj -c Release --filter FullyQualifiedName~DocumentationTests`. Clear that environment variable afterward. The fixture renders a phone, tablet and Windows tray from simulated data with a reserved example address and no usable pairing code. Review all generated images before committing them.

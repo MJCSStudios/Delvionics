@@ -2,8 +2,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $originalLocation = $PWD.Path
-$lockFiles = @('src/Core/packages.lock.json', 'src/Game/packages.lock.json',
-    'src/Companion/packages.lock.json', 'src/Companion/packages.single.lock.json', 'test/Tests/packages.lock.json')
+$lockFiles = @('src/MJCS.Delvionics.Core/packages.lock.json', 'src/MJCS.Delvionics.Game/packages.lock.json',
+    'src/MJCS.Delvionics.Companion/packages.lock.json', 'src/MJCS.Delvionics.Companion/packages.single.lock.json', 'test/MJCS.Delvionics.Tests/packages.lock.json')
 $hashes = @{}
 try {
     Set-Location $root
@@ -11,7 +11,7 @@ try {
     # Force a fresh graph evaluation without --force-evaluate, which disables locked mode.
     dotnet restore MJCS.Delvionics.slnx --locked-mode --force -p:Version=999.0.0 --nologo -v minimal
     if ($LASTEXITCODE -ne 0) { throw 'Versioned solution locked restore failed.' }
-    dotnet restore src/Companion --locked-mode --force -p:Version=999.0.0 -p:DelvionicsSingleFile=true --nologo -v minimal
+    dotnet restore src/MJCS.Delvionics.Companion --locked-mode --force -p:Version=999.0.0 -p:DelvionicsSingleFile=true --nologo -v minimal
     if ($LASTEXITCODE -ne 0) { throw 'Versioned single-file locked restore failed.' }
     foreach ($path in $lockFiles) {
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $hashes[$path]) {
