@@ -19,6 +19,7 @@ using System.Windows.Forms;
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Desktop runtime lifecycle over real loopback HTTPS, and the status window driven without user input.</summary>
+[Collection(DesktopCollection.Name)]
 public sealed class TrayTests
 {
     /// <summary>Start, restart with a rejected passphrase and stop, keeping the same pairing token throughout.</summary>

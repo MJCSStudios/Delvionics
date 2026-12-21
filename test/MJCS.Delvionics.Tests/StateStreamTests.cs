@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Builder;
+using MJCS.Delvionics.Companion.Compatibility;
 using MJCS.Delvionics.Companion.Devices;
 using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
 using MJCS.Delvionics.Companion.Pairing;
 using MJCS.Delvionics.Core;
 using System.Diagnostics;
@@ -48,24 +50,53 @@ public sealed class StateStreamTests
         Assert.Equal(250, (await NextEvent(reader)).GetProperty("speed").GetDouble());
     }
 
-    /// <summary>Revoking a remembered browser on the desktop ends its open stream within seconds.</summary>
-    [Fact]
-    public async Task RevocationClosesStream()
+    /// <summary>Current and historical credentials survive periodic revalidation until the desktop revokes them.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task RevocationClosesStream(bool oldHeader, bool oldCookie)
     {
         await using Host host = await Host.StartAsync();
         string secret = host.Devices.Register("Tablet");
         using HttpRequestMessage request = new(HttpMethod.Get, "/events");
-        request.Headers.Add("Cookie", $"{DeviceEndpoints.Cookie}={secret}");
-        request.Headers.Add("X-StarDeck", "1");
+        request.Headers.Add("Cookie", $"{(oldCookie ? LegacyBranding.DeviceCookie : DeviceEndpoints.Cookie)}={secret}");
+        request.Headers.Add(oldHeader ? LegacyBranding.RequestHeader : "X-Delvionics", "1");
         using HttpResponseMessage response = await host.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
         response.EnsureSuccessStatusCode();
         using StreamReader reader = new(await response.Content.ReadAsStreamAsync());
         await NextEvent(reader);
 
+        // Cross at least one credential recheck before publishing a distinct sample.
+        // A legacy cookie that authenticates only once would already have closed this response.
+        await Task.Delay(StateStream.Recheck + StateStream.MinimumInterval * 2);
+        await host.Game.Samples.Writer.WriteAsync(Sample(248));
+        Assert.Equal(248, (await NextEvent(reader)).GetProperty("speed").GetDouble());
+        Assert.Single(host.Devices.List());
         Assert.True(host.Devices.Revoke(Assert.Single(host.Devices.List()).Id));
         Stopwatch timer = Stopwatch.StartNew();
         Assert.True(await EndOfStream(reader));
         Assert.True(timer.Elapsed < TimeSpan.FromSeconds(4), timer.Elapsed.ToString());
+    }
+
+    /// <summary>Revalidation cannot downgrade to a second, still-valid historical cookie after the current credential is revoked.</summary>
+    [Fact]
+    public async Task CurrentCookieRetainsPrecedenceDuringRevalidation()
+    {
+        await using Host host = await Host.StartAsync();
+        string current = host.Devices.Register("Current tablet");
+        string previous = host.Devices.Register("Historical tablet");
+        using HttpRequestMessage request = new(HttpMethod.Get, "/events");
+        request.Headers.Add("Cookie", $"{DeviceEndpoints.Cookie}={current}; {LegacyBranding.DeviceCookie}={previous}");
+        request.Headers.Add("X-Delvionics", "1");
+        using HttpResponseMessage response = await host.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        using StreamReader reader = new(await response.Content.ReadAsStreamAsync());
+        await NextEvent(reader);
+        Assert.True(host.Devices.Revoke(host.Devices.Find(current)!.Id));
+        Assert.NotNull(host.Devices.Find(previous));
+        Assert.True(await EndOfStream(reader));
     }
 
     /// <summary>Quitting the companion ends open streams instead of waiting for browsers to disconnect.</summary>

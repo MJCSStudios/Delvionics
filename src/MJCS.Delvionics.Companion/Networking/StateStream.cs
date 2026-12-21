@@ -8,7 +8,7 @@ namespace MJCS.Delvionics.Companion.Networking;
 
 /// <summary>
 /// Push telemetry to a paired browser over one long-lived HTTPS response in Server-Sent Events format.
-/// The browser reads it with fetch() so the same Authorization and X-StarDeck headers apply as for /state.
+/// The browser reads it with fetch() so the same Authorization and X-Delvionics headers apply as for /state.
 /// No token ever appears in a URL, and no client library is needed.
 /// </summary>
 internal static class StateStream
@@ -37,7 +37,7 @@ internal static class StateStream
         using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, stopping);
         CancellationToken token = linked.Token;
         string bearer = context.Request.Headers.Authorization.ToString();
-        string? cookie = context.Request.Cookies[DeviceEndpoints.Cookie];
+        string? cookie = DeviceEndpoints.Credential(context);
 
         context.Response.ContentType = "text/event-stream";
         context.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();

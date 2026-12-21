@@ -1,3 +1,4 @@
+using MJCS.Delvionics.Companion.Compatibility;
 using MJCS.Delvionics.Companion.Hosting;
 using MJCS.Delvionics.Companion.Pairing;
 using System.Formats.Asn1;
@@ -25,7 +26,7 @@ internal static class LocalAuthority
     /// A DNS name under the reserved .invalid TLD. Listing a permitted DNS subtree stops the CA from signing for
     /// any real host name. Without it, an IP-only constraint would leave DNS names unrestricted.
     /// </summary>
-    internal const string ReservedName = "stardeck.invalid";
+    internal const string ReservedName = "delvionics.invalid";
 
     /// <summary>CA lifetime. Changing the PC address before then needs a new CA.</summary>
     internal static readonly TimeSpan Lifetime = TimeSpan.FromDays(3650);
@@ -33,7 +34,7 @@ internal static class LocalAuthority
     /// <summary>Server certificate lifetime. Kept within the 398-day limit browsers apply to public certificates.</summary>
     internal static readonly TimeSpan LeafLifetime = TimeSpan.FromDays(397);
 
-    private static readonly byte[] Purpose = "MJCS.StarDeck.CA.v1"u8.ToArray();
+    private static readonly byte[] Purpose = "MJCS.Delvionics.CA.v1"u8.ToArray();
     private const string NameConstraintsOid = "2.5.29.30";
 
     /// <summary>Create a new CA for exactly these addresses, replacing any previous one.</summary>
@@ -67,7 +68,7 @@ internal static class LocalAuthority
     {
         string? path = directory is null ? null : Path.Combine(directory, FileName);
         if (path is null || !File.Exists(path)) return null;
-        byte[] pfx = ProtectedData.Unprotect(File.ReadAllBytes(path), Purpose, DataProtectionScope.CurrentUser);
+        byte[] pfx = IdentityProtection.Unprotect(File.ReadAllBytes(path), Purpose, LegacyBranding.AuthorityPurpose);
         try
         {
             // The CA key only signs in memory. It never needs a persisted Windows key container.

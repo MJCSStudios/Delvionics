@@ -112,7 +112,7 @@ public sealed class LayoutTests
             client.DefaultRequestHeaders.Authorization = null;
             handler.CookieContainer.Add(origin, new Cookie(DeviceEndpoints.Cookie, store.Register("Phone"), "/"));
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/layout")).StatusCode);
-            client.DefaultRequestHeaders.Add("X-StarDeck", "1");
+            client.DefaultRequestHeaders.Add("X-Delvionics", "1");
             Assert.Equal(new LayoutSnapshot(0, null), await client.GetFromJsonAsync<LayoutSnapshot>("/layout"));
             using HttpResponseMessage first = await client.PostAsJsonAsync("/layout", input);
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
@@ -132,4 +132,3 @@ public sealed class LayoutTests
         finally { await app.StopAsync(); }
     }
 }
-

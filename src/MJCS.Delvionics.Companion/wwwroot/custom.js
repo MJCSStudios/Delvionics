@@ -3,7 +3,9 @@
 // Only the operator's own button choices are stored. No telemetry, token or credential is written.
 // Each button sends one tap of an action the game currently advertises. There are no holds or macros.
 (() => {
-    const KEY = 'stardeck.custom';
+    const KEY = 'delvionics.custom';
+    // Compatibility with layouts created before the product rename.
+    const LEGACY_KEY = 'stardeck.custom';
     const LIMIT = 48;
     const ICONS = [
         'star',
@@ -64,9 +66,10 @@
 
     function load() {
         try {
-            const parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
+            const saved = localStorage.getItem(KEY);
+            const parsed = JSON.parse(saved ?? localStorage.getItem(LEGACY_KEY) ?? '[]');
             if (!Array.isArray(parsed)) return [];
-            return parsed
+            const restored = parsed
                 .filter(valid)
                 .slice(0, LIMIT)
                 .map((item) => ({
@@ -74,6 +77,14 @@
                     label: clean(item.label, item.action),
                     icon: ICONS.includes(item.icon) ? item.icon : 'star',
                 }));
+            if (saved === null) {
+                try {
+                    localStorage.setItem(KEY, JSON.stringify(restored));
+                } catch {
+                    /* The restored layout still works in memory. */
+                }
+            }
+            return restored;
         } catch {
             return [];
         }

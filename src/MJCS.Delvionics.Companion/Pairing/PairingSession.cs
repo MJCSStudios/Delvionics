@@ -176,7 +176,3 @@ public sealed class PairingSession : IDisposable
         foreach (X509Certificate2 old in retired) old.Dispose();
     }
 }
-
-
-
-
