@@ -30,6 +30,61 @@ test('every dashboard script compiles', () => {
         new vm.Script(fs.readFileSync(path.join(web, file), 'utf8'), { filename: file });
 });
 
+test('saved-layout intoxication widget distinguishes unknown readings from sober', () => {
+    // Exercise the shipped renderer with only the DOM operations needed by a data tile.
+    class TileElement {
+        textContent = '';
+        style = { color: '', setProperty() {} };
+        classList = { add() {}, toggle() {} };
+        children = new Map<string, TileElement>();
+        querySelector(selector: string): TileElement {
+            if (!this.children.has(selector)) this.children.set(selector, new TileElement());
+            return this.children.get(selector)!;
+        }
+    }
+    const context = vm.createContext({ window: {}, document: { createElement: () => new TileElement() } });
+    vm.runInContext(fs.readFileSync(path.join(web, 'widgets.js'), 'utf8'), context);
+    const widgets = (context.window as Pick<Window, 'deckWidgets'>).deckWidgets;
+    widgets.init({
+        paths: {},
+        icon: () => '',
+        meters: [],
+        keys: [],
+        modes: [],
+        vitals: [],
+        readings: [],
+        surroundings: [],
+        instruments: [],
+        powerGroups: [],
+        panelLamps: [],
+        lamps: [],
+        gauge() {},
+        showInstruments() {},
+        available: () => false,
+        format: (value) => String(value),
+    });
+    const tile = widgets.catalog().find((item) => item.key === 'intoxication')!;
+    const button = widgets.create(tile, false);
+    const cases: [DeckState['intoxication'], string][] = [
+        [null, '—'],
+        [undefined, '—'],
+        [NaN, '—'],
+        [Infinity, '—'],
+        [-1, '—'],
+        [4, '—'],
+        [0.5, '—'],
+        [0, 'Sober'],
+        [1, 'Mildly intoxicated'],
+        [2, 'Intoxicated'],
+        [3, 'Overdosed'],
+        [null, '—'],
+    ];
+    for (const [intoxication, expected] of cases) {
+        widgets.update(button, tile, { connected: true, intoxication }, false);
+        assert.equal(button.querySelector('b')!.textContent, expected, 'reading: ' + String(intoxication));
+    }
+});
+
 // ---------- Service worker ----------
 
 function worker() {
