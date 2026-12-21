@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup>
+    <TypeScriptRoot>$(MSBuildThisFileDirectory)</TypeScriptRoot>
+  </PropertyGroup>
+  <!-- Restore pinned development dependencies only when the manifest/lock changes or node_modules is removed. -->
+  <Target Name="RestoreTypeScript"
+          Inputs="$(TypeScriptRoot)package.json;$(TypeScriptRoot)package-lock.json"
+          Outputs="$(TypeScriptRoot)node_modules/.delvionics-restored;$(TypeScriptRoot)node_modules/typescript/bin/tsc">
+    <Exec Command="npm ci --ignore-scripts --no-audit --no-fund" WorkingDirectory="$(TypeScriptRoot)" />
+    <Touch Files="$(TypeScriptRoot)node_modules/.delvionics-restored" AlwaysCreate="true" />
+  </Target>
+  <!-- Explicit paths participate in SDK item evaluation even on a clean checkout.
+       Exclude JavaScript from default globs to keep one canonical item per generated asset. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot/*.js</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <_ClientScript Include="Client/*.ts" Exclude="Client/*.d.ts" />
+    <Content Include="@(_ClientScript->'wwwroot\%(Filename).js')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="@(_ClientScript->'wwwroot\%(Filename).js')" />
+  </ItemGroup>
+  <!-- Run before the Web SDK discovers static assets and before GenerateEmbeddedFilesManifest. -->
+  <Target Name="CompileTypeScript" BeforeTargets="PrepareForBuild" DependsOnTargets="RestoreTypeScript"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="npm run build" WorkingDirectory="$(TypeScriptRoot)" />
+  </Target>
+</Project>

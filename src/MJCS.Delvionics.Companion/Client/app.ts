@@ -2,20 +2,20 @@
 // Installable app shell, network state and the keep-screen-awake preference.
 // This module stores only the wake preference. Flight tools and custom buttons store their own preferences.
 // No telemetry, token or credential is stored.
-(() => {
+function createApp() {
     const KEY = 'delvionics.keepAwake';
-    // Read an old preference once; all subsequent writes use the current product name.
+    // Read the previous preference once; all later writes use the current product name.
     const LEGACY_KEY = 'stardeck.keepAwake';
-    const listeners = new Set();
+    const listeners = new Set<() => void>();
     const supported = typeof navigator.wakeLock?.request === 'function';
     let wanted = load();
-    let sentinel = null;
-    let requesting = null;
+    let sentinel: WakeLockSentinel | null = null;
+    let requesting: Promise<void> | null = null;
     // off | active | waiting | released | unsupported | denied | error
-    let wake = 'off';
+    let wake: keyof typeof wakeText = 'off';
     // pending | ready | failed | unsupported
     let worker = 'pending';
-    let installEvent = null;
+    let installEvent: BeforeInstallPromptEvent | null = null;
 
     function load() {
         try {
@@ -26,7 +26,7 @@
                 try {
                     localStorage.setItem(KEY, previous);
                 } catch {
-                    /* Keep the preference in memory if storage is read-only. */
+                    /* Keep the preference in memory when storage is read-only. */
                 }
             }
             return previous === '1';
@@ -35,7 +35,7 @@
         }
     }
 
-    function save(value) {
+    function save(value: boolean) {
         try {
             localStorage.setItem(KEY, value ? '1' : '0');
             return true;
@@ -87,7 +87,10 @@
                     notify();
                 });
             } catch (error) {
-                wake = error?.name === 'NotAllowedError' ? 'denied' : 'error';
+                wake =
+                    error !== null && typeof error === 'object' && 'name' in error && error.name === 'NotAllowedError'
+                        ? 'denied'
+                        : 'error';
             } finally {
                 requesting = null;
                 notify();
@@ -104,7 +107,7 @@
         notify();
     }
 
-    async function setKeepAwake(on) {
+    async function setKeepAwake(on: boolean) {
         wanted = Boolean(on);
         const stored = save(wanted);
         if (wanted) await acquire();
@@ -195,7 +198,7 @@
     }
 
     // Settings markup uses only static strings. Status text is assigned with textContent.
-    function settings(container) {
+    function settings(container: HTMLElement) {
         container.innerHTML = `<h3>This device</h3>
       <label class="remember"><input type="checkbox" id="keepAwake">Keep screen awake</label>
       <p class="hint" id="wakeStatus" role="status"></p>
@@ -203,7 +206,7 @@
       <p class="hint" id="installStatus"></p>
       <button type="button" id="install" hidden>Install Delvionics</button>
       <p class="hint" id="networkStatus"></p>`;
-        const box = container.querySelector('#keepAwake');
+        const box = container.querySelector<HTMLInputElement>('#keepAwake')!;
         box.checked = wanted;
         box.onchange = async () => {
             box.disabled = true;
@@ -211,14 +214,14 @@
             box.disabled = false;
             if (!stored) window.toast?.('Browser storage is blocked. The setting lasts until this page closes.');
         };
-        container.querySelector('#install').onclick = install;
+        container.querySelector<HTMLButtonElement>('#install')!.onclick = install;
         paint();
     }
 
     function paint() {
         const status = document.getElementById('wakeStatus');
         if (status) status.textContent = wanted ? wakeText[wake] : wakeText.off;
-        const box = document.getElementById('keepAwake');
+        const box = document.querySelector<HTMLInputElement>('#keepAwake');
         if (box && !box.disabled) box.checked = wanted;
         const text = document.getElementById('installStatus');
         if (text) text.textContent = installText();
@@ -230,7 +233,7 @@
     }
     listeners.add(paint);
 
-    window.delvionicsApp = {
+    const api = {
         settings,
         setKeepAwake,
         get keepAwake() {
@@ -243,7 +246,7 @@
             return worker;
         },
         online: () => navigator.onLine !== false,
-        subscribe(listener) {
+        subscribe(listener: () => void) {
             listeners.add(listener);
             return () => listeners.delete(listener);
         },
@@ -251,4 +254,6 @@
 
     // Restore a saved preference. Some browsers need a visible page, which acquire() checks.
     if (wanted) acquire();
-})();
+    return api;
+}
+window.delvionicsApp = createApp();

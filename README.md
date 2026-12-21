@@ -78,7 +78,7 @@ The display depends on game version, seat, telemetry availability and network de
 
 ## Build and verify
 
-Use the .NET 10 SDK on Windows. The initial build restores NuGet packages and generates the gRPC client from the bundled schemas. No MAUI, Android SDK, Stream Deck or JavaScript toolchain is required to run the application.
+Use the .NET 10 SDK and Node.js 24 with npm on Windows. The initial build restores locked npm dependencies, transpiles TypeScript, restores NuGet packages and generates the gRPC client from the bundled schemas. Published applications need no Node.js or TypeScript installation.
 
 ~~~powershell
 dotnet build MJCS.Delvionics.slnx -c Release
@@ -91,10 +91,11 @@ To build a copy for another PC, run `pwsh tools/publish-single.ps1`. It writes o
 
 To update the copy in artifacts/pc, run `pwsh tools/publish-pc.ps1`. It asks a running Delvionics to quit with `--quit` (stopping it after 15 seconds if it does not), publishes, keeps your lan.json and game-path.txt, copies the docs and starts Delvionics again hidden in the tray. Add `-Show` to open the window or `-NoStart` to only publish. A plain `dotnet publish` over a running copy fails because Windows locks its files, and it overwrites lan.json and game-path.txt with the copies in src/MJCS.Delvionics.Companion.
 
-If Node.js is on PATH, the regular test run also executes [pwa.test.cjs](test/MJCS.Delvionics.Tests/pwa.test.cjs). It runs the service worker and the wake-lock logic against browser mocks without any npm package. For the optional browser check install Edge, then run the following in PowerShell. The test starts a temporary loopback HTTPS service with synthetic telemetry. Its test-only browser ignores certificate errors for that isolated fixture, so it can also check the service worker and offline mode. It never contacts the game. Set DELVIONICS_REQUIRE_SW=1 as well to fail when the worker does not register.
+Browser source lives in [Client](src/MJCS.Delvionics.Companion/Client) and test utilities in [Scripts](test/MJCS.Delvionics.Tests/Scripts). Build and publish automatically compile them into `wwwroot/*.js` and `test/MJCS.Delvionics.Tests/*.cjs` before embedding or copying assets. Generated JavaScript and declaration files are ignored; edit the TypeScript sources. Run `npm ci` followed by `npm run build` to compile scripts separately, `npm run typecheck` to check all scripts, or `npm run watch` while editing dashboard code. The worker has its own WebWorker configuration, and tests use CommonJS output from `.cts` files. Browser API contracts are generated into `obj/typescript/contracts` for test type checking. Static markup selectors use explicit DOM types; isolated VM mocks use small test interfaces and assertions at the browser boundary.
+
+The regular test run also executes the compiled [PWA tests](test/MJCS.Delvionics.Tests/Scripts/pwa.test.cts), including service worker, wake-lock and flight-tool checks against browser mocks. For the optional browser check install Edge, then run the following in PowerShell. Playwright is a locked development dependency. The test starts a temporary loopback HTTPS service with synthetic telemetry. Its test-only browser ignores certificate errors for that isolated fixture, so it can also check the service worker and offline mode. It never contacts the game. Set DELVIONICS_REQUIRE_SW=1 as well to fail when the worker does not register.
 
 ~~~powershell
-npm install --prefix test/MJCS.Delvionics.Tests --no-save --no-package-lock playwright-core@1.66.1
 $env:DELVIONICS_BROWSER_TEST = '1'
 dotnet test MJCS.Delvionics.slnx -c Release
 Remove-Item Env:DELVIONICS_BROWSER_TEST

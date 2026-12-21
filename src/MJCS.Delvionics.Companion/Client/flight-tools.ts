@@ -1,6 +1,6 @@
 'use strict';
 // Browser-local preferences contain layouts and user-entered match rules, never credentials or telemetry history.
-(() => {
+function createFlightTools() {
     const KEY = 'delvionics.flightTools.v1';
     const metrics = {
         fuel: 'Hydrogen fuel',
@@ -13,23 +13,23 @@
         thirst: 'Hydration',
     };
     const roles = ['', 'Pilot', 'Gunner', 'Crew', 'On foot', 'EVA'];
-    let profiles = [],
-        rules = {},
+    let profiles: FlightProfile[] = [],
+        rules: Record<string, AlertRule> = {},
         sound = false,
         muted = false,
-        snapshot = {},
+        snapshot: DeckState = {},
         active = '';
     let dismissed = '',
         busy = false,
-        audio = null,
+        audio: AudioContext | null = null,
         checking = false;
-    let transport = 'connecting',
+    let transport: TransportState = 'connecting',
         lastContact = 0,
-        diagnosis = null;
+        diagnosis: ConnectionDiagnosis | null = null;
     let diagnosticsEpoch = 0;
-    const latched = new Set(),
-        played = new Map();
-    let root;
+    const latched = new Set<string>(),
+        played = new Map<string, number>();
+    let root: HTMLElement | undefined;
     try {
         const raw = localStorage.getItem(KEY);
         if (raw && raw.length <= 3000000) {
@@ -38,7 +38,7 @@
                 ? saved.profiles
                       .slice(0, 20)
                       .filter(
-                          (p) =>
+                          (p: FlightProfile) =>
                               p &&
                               typeof p.id === 'string' &&
                               typeof p.name === 'string' &&
@@ -76,11 +76,11 @@
         }
     }
 
-    function roleOf(s) {
-        return ['On foot', 'EVA'].includes(s.locomotion) ? s.locomotion : s.crewRole || '';
+    function roleOf(s: DeckState) {
+        return ['On foot', 'EVA'].includes(s.locomotion || '') ? s.locomotion : s.crewRole || '';
     }
 
-    function matches(p, s) {
+    function matches(p: FlightProfile, s: DeckState) {
         return (
             !!s.connected &&
             !!(p.ship || p.role) &&
@@ -92,7 +92,7 @@
     function suggestion() {
         // A ship-and-role match takes priority over a rule for just one of them.
         return profiles
-            .filter((p) => matches(p, snapshot))
+            .filter((p: FlightProfile) => matches(p, snapshot))
             .sort((a, b) => Number(!!b.ship) + Number(!!b.role) - Number(!!a.ship) - Number(!!a.role))[0];
     }
 
@@ -120,7 +120,7 @@
         oscillator.stop(audio.currentTime + 0.25);
     }
 
-    function update(next) {
+    function update(next: DeckState) {
         if (!!snapshot.connected !== !!next.connected) invalidateDiagnostics();
         if (snapshot.ship !== next.ship || roleOf(snapshot) !== roleOf(next)) {
             dismissed = '';
@@ -131,8 +131,8 @@
         const messages = [];
         for (const [key, label] of Object.entries(metrics)) {
             const rule = rules[key],
-                value = next[key];
-            if (!next.connected || !rule?.enabled || !Number.isFinite(value)) {
+                value = next[key as NumericKey];
+            if (!next.connected || !rule?.enabled || typeof value !== 'number' || !Number.isFinite(value)) {
                 latched.delete(key);
                 continue;
             }
@@ -181,7 +181,7 @@
         if (notices) notices.hidden = !document.getElementById('telemetry-alerts')?.textContent && !show;
     }
 
-    function button(label, action) {
+    function button(label: string, action: () => void) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'mini';
@@ -190,7 +190,7 @@
         return b;
     }
 
-    async function apply(p) {
+    async function apply(p: FlightProfile) {
         if (busy) return;
         busy = true;
         try {
@@ -198,7 +198,11 @@
             active = p.id;
             window.toast?.('Profile applied: ' + p.name);
         } catch (error) {
-            window.toast?.(error.message || 'Profile switch not confirmed. Reconnect and check your layout.');
+            window.toast?.(
+                error !== null && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+                    ? error.message
+                    : 'Profile switch not confirmed. Reconnect and check your layout.',
+            );
         } finally {
             busy = false;
             paintSuggestion();
@@ -207,7 +211,7 @@
     }
 
     function paintProfiles() {
-        const list = root?.querySelector('#profile-list');
+        const list = root?.querySelector<HTMLElement>('#profile-list')!;
         if (!list) return;
         list.replaceChildren();
         for (const p of profiles) {
@@ -243,7 +247,7 @@
         paintSuggestion();
     }
 
-    function settings(container) {
+    function settings(container: HTMLElement) {
         root = container;
         container.innerHTML = `<h3>Ship and role profiles</h3>
       <p class="hint">Save the current dashboard, then edit and save another layout for your next profile. Switching replaces this browser’s saved layout on the PC. Profiles and alert preferences stay in this browser.</p>
@@ -259,54 +263,54 @@
       <p class="hint">Sound needs a tap to enable after reopening the app and may be restricted by your browser. Visual alerts remain visible.</p>
       <h3>Connection diagnostics</h3><p id="connection-diagnostics" class="hint" role="status"></p>
       <button type="button" id="diagnostics-refresh">Check game connection</button>`;
-        const select = container.querySelector('#profile-role');
+        const select = container.querySelector<HTMLSelectElement>('#profile-role')!;
         for (const role of roles) select.add(new Option(role || 'Any role', role));
-        container.querySelector('#profile-context').onclick = () => {
-            container.querySelector('#profile-ship').value = snapshot.ship || '';
-            select.value = roles.includes(roleOf(snapshot)) ? roleOf(snapshot) : '';
+        container.querySelector<HTMLButtonElement>('#profile-context')!.onclick = () => {
+            container.querySelector<HTMLInputElement>('#profile-ship')!.value = snapshot.ship || '';
+            select.value = roles.includes(roleOf(snapshot) || '') ? roleOf(snapshot) || '' : '';
         };
-        container.querySelector('#profile-form').onsubmit = (event) => {
+        container.querySelector<HTMLFormElement>('#profile-form')!.onsubmit = (event) => {
             event.preventDefault();
             if (window.deckLayouts.editing) return window.toast?.('Save or cancel your layout draft first.');
             if (profiles.length >= 20) return window.toast?.('You can keep up to 20 profiles. Delete one first.');
-            const name = container.querySelector('#profile-name').value.trim();
+            const name = container.querySelector<HTMLInputElement>('#profile-name')!.value.trim();
             if (!name) return;
             profiles.push({
                 id: crypto.randomUUID(),
                 name,
-                ship: container.querySelector('#profile-ship').value.trim(),
+                ship: container.querySelector<HTMLInputElement>('#profile-ship')!.value.trim(),
                 role: select.value,
                 layout: window.deckLayouts.capture(),
             });
             persist();
             paintProfiles();
             paintSuggestion();
-            container.querySelector('#profile-name').value = '';
+            container.querySelector<HTMLInputElement>('#profile-name')!.value = '';
         };
-        const ruleList = container.querySelector('#alert-rules');
+        const ruleList = container.querySelector<HTMLElement>('#alert-rules')!;
         for (const [key, label] of Object.entries(metrics)) {
             const row = document.createElement('div');
             row.className = 'alert-rule';
             row.innerHTML = `<label class="remember"><input type="checkbox" id="alert-${key}">${label}</label>
         <label for="threshold-${key}" class="sr-only">${label} alert percentage</label>
         <input id="threshold-${key}" type="number" min="0" max="100" step="1" required><span>%</span>`;
-            row.querySelector('input[type=checkbox]').checked = rules[key]?.enabled || false;
-            row.querySelector('input[type=number]').value = rules[key]?.threshold ?? 20;
+            row.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked = rules[key]?.enabled || false;
+            row.querySelector<HTMLInputElement>('input[type=number]')!.value = String(rules[key]?.threshold ?? 20);
             ruleList.append(row);
         }
-        container.querySelector('#alert-form').onsubmit = (event) => {
+        container.querySelector<HTMLFormElement>('#alert-form')!.onsubmit = (event) => {
             event.preventDefault();
             for (const key of Object.keys(metrics))
                 rules[key] = {
-                    enabled: container.querySelector('#alert-' + key).checked,
-                    threshold: Number(container.querySelector('#threshold-' + key).value),
+                    enabled: container.querySelector<HTMLInputElement>('#alert-' + key)!.checked,
+                    threshold: Number(container.querySelector<HTMLInputElement>('#threshold-' + key)!.value),
                 };
             latched.clear();
             const stored = persist();
             update(snapshot);
             if (stored) window.toast?.('Alert settings saved');
         };
-        const soundBox = container.querySelector('#alert-sound');
+        const soundBox = container.querySelector<HTMLInputElement>('#alert-sound')!;
         soundBox.checked = sound;
         soundBox.onchange = async () => {
             sound = soundBox.checked;
@@ -314,18 +318,18 @@
             if (sound) beep();
             persist();
         };
-        const muteBox = container.querySelector('#alert-mute');
+        const muteBox = container.querySelector<HTMLInputElement>('#alert-mute')!;
         muteBox.checked = muted;
         muteBox.onchange = () => {
             muted = muteBox.checked;
         };
-        container.querySelector('#diagnostics-refresh').onclick = check;
+        container.querySelector<HTMLButtonElement>('#diagnostics-refresh')!.onclick = check;
         paintProfiles();
         paintDiagnostics();
         check();
     }
 
-    const gameText = {
+    const gameText: Record<string, string> = {
         'needs-passphrase':
             'Telemetry passphrase missing. Add it in the PC tray settings or read the game profile again.',
         rejected: 'Game rejected the telemetry passphrase. Update it in the PC tray settings.',
@@ -335,7 +339,7 @@
     };
 
     function paintDiagnostics() {
-        const text = root?.querySelector('#connection-diagnostics');
+        const text = root?.querySelector<HTMLElement>('#connection-diagnostics')!;
         if (!text) return;
         let message;
         if (navigator.onLine === false) message = 'No network. Connect this device to the same network as your PC.';
@@ -349,7 +353,7 @@
         else
             message =
                 'PC live stream connected. ' +
-                (gameText[diagnosis?.telemetry] ||
+                (gameText[diagnosis?.telemetry || ''] ||
                     (snapshot.connected
                         ? gameText.connected
                         : 'Waiting for game telemetry. Check the PC tray for details.'));
@@ -363,7 +367,7 @@
         if (checking) return;
         checking = true;
         const epoch = diagnosticsEpoch;
-        const button = root?.querySelector('#diagnostics-refresh');
+        const button = root?.querySelector<HTMLButtonElement>('#diagnostics-refresh')!;
         if (button) button.disabled = true;
         try {
             const result = await window.deckConnection.diagnostics();
@@ -377,7 +381,7 @@
         }
     }
 
-    function connection(state, contact = false) {
+    function connection(state: TransportState, contact = false) {
         if (transport !== state) invalidateDiagnostics();
         transport = state;
         if (contact) lastContact = Date.now();
@@ -400,5 +404,6 @@
     document.addEventListener('visibilitychange', paintDiagnostics);
     window.addEventListener('online', paintDiagnostics);
     window.addEventListener('offline', paintDiagnostics);
-    window.deckFlightTools = { settings, update, connection, layoutChanged, refresh: paintSuggestion };
-})();
+    return { settings, update, connection, layoutChanged, refresh: paintSuggestion };
+}
+window.deckFlightTools = createFlightTools();

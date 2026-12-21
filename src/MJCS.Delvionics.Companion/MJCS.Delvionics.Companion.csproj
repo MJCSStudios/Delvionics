@@ -36,7 +36,7 @@
     <EmbeddedResource Include="../../THIRD_PARTY_NOTICES.md" LogicalName="license/0 Third-party notices" />
     <EmbeddedResource Include="Delvionics.ico" LogicalName="MJCS.Delvionics.Delvionics.ico" />
     <!-- The dashboard is served from the assembly, so the exe works without a wwwroot folder beside it. -->
-    <EmbeddedResource Include="wwwroot/**" />
+    <EmbeddedResource Include="wwwroot/**" Exclude="wwwroot/*.js" />
     <!-- Licence texts must accompany every copy. Shown under Licences and notices in the tray menu. -->
     <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/ORIGIN.txt" LogicalName="license/1 StarDeck origin" />
     <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/LICENSE" LogicalName="license/2 Star Citizen Developer Terms and Licence" />
@@ -57,4 +57,5 @@
     <PackageReference Include="QRCoder" Version="1.10.0" />
     <!-- DPAPI (ProtectedData) ships with the Windows Desktop framework on net10.0-windows. -->
   </ItemGroup>
+  <Import Project="../../TypeScript.targets" />
 </Project>
