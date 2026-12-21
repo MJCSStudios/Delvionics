@@ -15,7 +15,7 @@ if (Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($name)) -ErrorActi
 }
 $staging = Join-Path ([IO.Path]::GetTempPath()) ('delvionics-single-' + [Guid]::NewGuid().ToString('N'))
 try {
-    dotnet publish (Join-Path $root 'src\Companion') -c Release -o $staging -p:DelvionicsSingleFile=true -p:DebugType=none -p:RestoreLockedMode=true --nologo -v quiet
+    dotnet publish (Join-Path $root 'src\MJCS.Delvionics.Companion') -c Release -o $staging -p:DelvionicsSingleFile=true -p:DebugType=none -p:RestoreLockedMode=true --nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
     # Anything else that is not a known optional file would be missing on the recipient's PC.
     $extra = Get-ChildItem $staging -Recurse -File -Include *.dll

@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- A Windows tray application replaces the console window. WinForms ships with the Windows Desktop runtime. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Delvionics.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MJCS.Delvionics.Companion</RootNamespace>
+    <AssemblyName>MJCS.Delvionics.Companion</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- A tray app serving a few LAN devices: workstation GC keeps the idle footprint small. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+  </PropertyGroup>
+  <!-- Portable build for other people's PCs: one exe with the .NET runtime inside. See tools/publish-single.ps1. -->
+  <PropertyGroup Condition="'$(DelvionicsSingleFile)' == 'true'">
+    <NuGetLockFilePath>packages.single.lock.json</NuGetLockFilePath>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Keep WinForms types out of the web code. Tray files import them explicitly. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="game-path.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="QRCoder-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="license/0 Delvionics MIT License" />
+    <EmbeddedResource Include="../../THIRD_PARTY_NOTICES.md" LogicalName="license/0 Third-party notices" />
+    <EmbeddedResource Include="Delvionics.ico" LogicalName="MJCS.Delvionics.Delvionics.ico" />
+    <!-- The dashboard is served from the assembly, so the exe works without a wwwroot folder beside it. -->
+    <EmbeddedResource Include="wwwroot/**" />
+    <!-- Licence texts must accompany every copy. Shown under Licences and notices in the tray menu. -->
+    <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/ORIGIN.txt" LogicalName="license/1 StarDeck origin" />
+    <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/LICENSE" LogicalName="license/2 Star Citizen Developer Terms and Licence" />
+    <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/NOTICE" LogicalName="license/3 Star Citizen protocol notice" />
+    <EmbeddedResource Include="QRCoder-LICENSE.txt" LogicalName="license/4 QRCoder" />
+    <EmbeddedResource Include="Licenses/Google.Protobuf.txt" LogicalName="license/5 Google.Protobuf" />
+    <EmbeddedResource Include="Licenses/Apache-2.0.txt" LogicalName="license/6 gRPC for .NET (Apache License 2.0)" />
+    <EmbeddedResource Include="Licenses/DotNet.txt" LogicalName="license/7 .NET, ASP.NET Core and Windows Desktop runtimes" />
+    <EmbeddedResource Include="Licenses/DotNet-ThirdParty.txt" LogicalName="license/8 .NET third-party notices" />
+    <EmbeddedResource Include="Licenses/AspNetCore-ThirdParty.txt" LogicalName="license/9 ASP.NET Core third-party notices" />
+    <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="MJCS.Delvionics.Tests" />
+    <ProjectReference Include="../MJCS.Delvionics.Core/MJCS.Delvionics.Core.csproj" />
+    <ProjectReference Include="../MJCS.Delvionics.Game/MJCS.Delvionics.Game.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.16" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <!-- DPAPI (ProtectedData) ships with the Windows Desktop framework on net10.0-windows. -->
+  </ItemGroup>
+</Project>

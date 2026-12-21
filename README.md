@@ -2,7 +2,7 @@
 
 An ASP.NET Core MVC dashboard for Star Citizen. One tray app runs on your gaming PC. A browser on the PC, phone or tablet displays telemetry and sends individual actions. The dashboard can be installed as an app on devices that trust its certificate. The native Android client is deferred.
 
-Independent, unofficial project. Neither endorsed nor supported by RSI or Cloud Imperium Games. Review the [developer terms](src/Game/Protocol/LICENSE), [notice](src/Game/Protocol/NOTICE) and [origin](src/Game/Protocol/ORIGIN.txt) before use. Free non-commercial use only. No game assets are included. The app icons are original artwork based on the Delvionics chevron.
+Independent, unofficial project. Neither endorsed nor supported by RSI or Cloud Imperium Games. Review the [developer terms](src/MJCS.Delvionics.Game/Protocol/LICENSE), [notice](src/MJCS.Delvionics.Game/Protocol/NOTICE) and [origin](src/MJCS.Delvionics.Game/Protocol/ORIGIN.txt) before use. Free non-commercial use only. No game assets are included. The app icons are original artwork based on the Delvionics chevron.
 
 ## Screenshots
 
@@ -29,7 +29,7 @@ Menu labels and availability depend on game version. See [RSI's telemetry docume
 ## Quick start on Windows
 
 1. In Star Citizen, enable telemetry under **Options → Comms, FOIP, VR & Head Tracking**. Never use your account password.
-2. Launch **MJCS.Delvionics.Companion.exe** from the release download (or **artifacts/pc** for a local build). No console window opens. The Delvionics window appears and an icon is added to the notification area. A fresh checkout starts in PC-only mode. Choose a trusted network under **Settings → Network** to connect your phone. A sanitized [LAN configuration example](src/Companion/lan.example.json) is included. See [PC setup](docs/Companion.md#lan-settings).
+2. Launch **MJCS.Delvionics.Companion.exe** from the release download (or **artifacts/pc** for a local build). No console window opens. The Delvionics window appears and an icon is added to the notification area. A fresh checkout starts in PC-only mode. Choose a trusted network under **Settings → Network** to connect your phone. A sanitized [LAN configuration example](src/MJCS.Delvionics.Companion/lan.example.json) is included. See [PC setup](docs/Companion.md#lan-settings).
 3. Delvionics reads the telemetry passphrase from the game profile. If none is found, the dashboard runs without game data until you add one with **Passphrase…**. The game uses loopback port 2942. The dashboard uses TCP 7443.
 4. On the phone, open the **Browser address** shown in the window. The certificate is self-signed. Compare its SHA-256 fingerprint with **Settings → HTTPS certificates** before trusting this session. If it cannot be verified, stop. Enter the six-digit **pairing code**, or select **Show QR code** and scan it.
 5. Enter a ship. Check speed and shields against the cockpit. When safe, test one light toggle. The next telemetry sample confirms the actual state.
@@ -71,18 +71,18 @@ Use the .NET 10 SDK on Windows. The initial build restores NuGet packages and ge
 ~~~powershell
 dotnet build MJCS.Delvionics.slnx -c Release
 dotnet test MJCS.Delvionics.slnx -c Release
-dotnet publish src/Companion -c Release -o artifacts/pc
-dotnet run --project src/Companion -c Release
+dotnet publish src/MJCS.Delvionics.Companion -c Release -o artifacts/pc
+dotnet run --project src/MJCS.Delvionics.Companion -c Release
 ~~~
 
 To build a copy for another PC, run `pwsh tools/publish-single.ps1`. It writes one self-contained **artifacts/single/MJCS.Delvionics.Companion.exe** for 64-bit Windows. Recipients do not need .NET or any other files. Your lan.json and game-path.txt are left out, so it starts in PC-only mode. To pair phones, the recipient chooses their network under **Connect a phone or tablet** and selects **Apply**. If Star Citizen is not in the standard folder, they can also add game-path.txt or paste the passphrase when asked. Licence texts are under **Licences and notices…** in the tray menu. The exe is not code-signed, so Windows SmartScreen may warn on first launch.
 
-To update the copy in artifacts/pc, run `pwsh tools/publish-pc.ps1`. It asks a running Delvionics to quit with `--quit` (stopping it after 15 seconds if it does not), publishes, keeps your lan.json and game-path.txt, copies the docs and starts Delvionics again hidden in the tray. Add `-Show` to open the window or `-NoStart` to only publish. A plain `dotnet publish` over a running copy fails because Windows locks its files, and it overwrites lan.json and game-path.txt with the copies in src/Companion.
+To update the copy in artifacts/pc, run `pwsh tools/publish-pc.ps1`. It asks a running Delvionics to quit with `--quit` (stopping it after 15 seconds if it does not), publishes, keeps your lan.json and game-path.txt, copies the docs and starts Delvionics again hidden in the tray. Add `-Show` to open the window or `-NoStart` to only publish. A plain `dotnet publish` over a running copy fails because Windows locks its files, and it overwrites lan.json and game-path.txt with the copies in src/MJCS.Delvionics.Companion.
 
-If Node.js is on PATH, the regular test run also executes [pwa.test.cjs](test/Tests/pwa.test.cjs). It runs the service worker and the wake-lock logic against browser mocks without any npm package. For the optional browser check install Edge, then run the following in PowerShell. The test starts a temporary loopback HTTPS service with synthetic telemetry. Its test-only browser ignores certificate errors for that isolated fixture, so it can also check the service worker and offline mode. It never contacts the game. Set DELVIONICS_REQUIRE_SW=1 as well to fail when the worker does not register.
+If Node.js is on PATH, the regular test run also executes [pwa.test.cjs](test/MJCS.Delvionics.Tests/pwa.test.cjs). It runs the service worker and the wake-lock logic against browser mocks without any npm package. For the optional browser check install Edge, then run the following in PowerShell. The test starts a temporary loopback HTTPS service with synthetic telemetry. Its test-only browser ignores certificate errors for that isolated fixture, so it can also check the service worker and offline mode. It never contacts the game. Set DELVIONICS_REQUIRE_SW=1 as well to fail when the worker does not register.
 
 ~~~powershell
-npm install --prefix test/Tests --no-save --no-package-lock playwright-core@1.66.1
+npm install --prefix test/MJCS.Delvionics.Tests --no-save --no-package-lock playwright-core@1.66.1
 $env:DELVIONICS_BROWSER_TEST = '1'
 dotnet test MJCS.Delvionics.slnx -c Release
 Remove-Item Env:DELVIONICS_BROWSER_TEST
@@ -94,12 +94,12 @@ To redraw the icons after changing the design, run `dotnet run tools/GenerateIco
 
 | Path | Responsibility |
 | --- | --- |
-| [src/Core](src/Core) | Shared C# records and game interface. Null means no reading. |
-| [src/Game](src/Game) | Generated protobuf client, session authentication, game state projection and action allowlist. [Field mapping](docs/Game.md) |
-| [src/Companion](src/Companion) | Kestrel HTTPS, pairing, reconnect loop, MVC routes and the runtime that starts and restarts them. [PC setup](docs/Companion.md) |
-| [src/Companion/Tray](src/Companion/Tray) | Notification-area icon, status window, passphrase prompt and device manager (WinForms). |
-| [Views](src/Companion/Views/Deck) and [wwwroot](src/Companion/wwwroot) | Razor shell, responsive controls, live update stream, manifest, service worker and wake lock. [Browser guide](docs/App.md) |
-| [test/Tests](test/Tests) | xUnit, simulated HTTP/2 game peer, TLS and runtime integration tests, WinForms window tests, Node PWA tests and optional Edge checks. |
+| [src/MJCS.Delvionics.Core](src/MJCS.Delvionics.Core) | Shared C# records and game interface. Null means no reading. |
+| [src/MJCS.Delvionics.Game](src/MJCS.Delvionics.Game) | Generated protobuf client, session authentication, game state projection and action allowlist. [Field mapping](docs/Game.md) |
+| [src/MJCS.Delvionics.Companion](src/MJCS.Delvionics.Companion) | Kestrel HTTPS, pairing, reconnect loop, MVC routes and the runtime that starts and restarts them. [PC setup](docs/Companion.md) |
+| [src/MJCS.Delvionics.Companion/Tray](src/MJCS.Delvionics.Companion/Tray) | Notification-area icon, status window, passphrase prompt and device manager (WinForms). |
+| [Views](src/MJCS.Delvionics.Companion/Views/Deck) and [wwwroot](src/MJCS.Delvionics.Companion/wwwroot) | Razor shell, responsive controls, live update stream, manifest, service worker and wake lock. [Browser guide](docs/App.md) |
+| [test/MJCS.Delvionics.Tests](test/MJCS.Delvionics.Tests) | xUnit, simulated HTTP/2 game peer, TLS and runtime integration tests, WinForms window tests, Node PWA tests and optional Edge checks. |
 | [tools](tools) | Icon generator and the publish script. Not part of the build. |
 
 The browser receives changed samples on one streaming GET /events response (Server-Sent Events format, no client library) and sends POST /action with a JSON name and either temporary or saved authorization. The game adapter checks that name against ListTriggerableActions, then sends one TriggerGameAction request. TelemetryStream updates the latest shared snapshot independently. GET /state returns a single snapshot. A future native client can use these same endpoints. XML documentation is generated alongside the assemblies.
@@ -108,11 +108,11 @@ The browser receives changed samples on one streaming GET /events response (Serv
 
 Original Delvionics code and documentation are licensed under the [MIT License](LICENSE), copyright (c) 2026 Delvionics contributors.
 
-CIG protocol definitions and code generated from them remain subject to the [Star Citizen Developer Terms and Licence](src/Game/Protocol/LICENSE). Other dependencies retain their respective licenses. The bundled Star Citizen integration is subject to CIG's free, non-commercial use requirements; MIT does not override those terms. See [Third-party notices](THIRD_PARTY_NOTICES.md) for attribution, scope and included license texts.
+CIG protocol definitions and code generated from them remain subject to the [Star Citizen Developer Terms and Licence](src/MJCS.Delvionics.Game/Protocol/LICENSE). Other dependencies retain their respective licenses. The bundled Star Citizen integration is subject to CIG's free, non-commercial use requirements; MIT does not override those terms. See [Third-party notices](THIRD_PARTY_NOTICES.md) for attribution, scope and included license texts.
 
 ## Local configuration and publishing source
 
-Machine-specific `lan.json` and `game-path.txt` files, remembered devices, certificates, private identities, environment files, local assistant settings, logs and build output are excluded by `.gitignore`. Keep your local copies private. To customize a checkout, copy [lan.example.json](src/Companion/lan.example.json) to `src/Companion/lan.json` or [game-path.example.txt](src/Companion/game-path.example.txt) to `src/Companion/game-path.txt`, then edit the local copy. Both files are optional: without them the app defaults to PC-only access and the standard game installation path. The tray's saved network choice takes priority.
+Machine-specific `lan.json` and `game-path.txt` files, remembered devices, certificates, private identities, environment files, local assistant settings, logs and build output are excluded by `.gitignore`. Keep your local copies private. To customize a checkout, copy [lan.example.json](src/MJCS.Delvionics.Companion/lan.example.json) to `src/MJCS.Delvionics.Companion/lan.json` or [game-path.example.txt](src/MJCS.Delvionics.Companion/game-path.example.txt) to `src/MJCS.Delvionics.Companion/game-path.txt`, then edit the local copy. Both files are optional: without them the app defaults to PC-only access and the standard game installation path. The tray's saved network choice takes priority.
 
 Publish source from the repository, and distribute portable builds separately through GitHub Releases. Review screenshots and release attachments for pairing codes, private links, addresses and personal information. Git ignore rules do not remove files already committed or staged; inspect Git status before pushing and remove sensitive files from tracking if necessary.
 
