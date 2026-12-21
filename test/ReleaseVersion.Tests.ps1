@@ -51,6 +51,17 @@ try {
     Test-Git @('commit', '--allow-empty', '-m', 'Second merged PR') | Out-Null
     $secondMerge = Test-Git @('rev-parse', 'HEAD')
     Assert-Equal (& $prepare -PullRequest 11 -MergeCommit $secondMerge) 'v0.2.7' 'Next PR gets next patch'
+    Test-Git @('push', 'origin', 'refs/tags/v0.2.7') | Out-Null
+
+    # Simulate PR A failing before its tag exists, then PR B publishing first.
+    $beforeTags = (Test-Git @('tag', '--list')) -join ','
+    $rejected = $false
+    try { & $prepare -PullRequest 13 -MergeCommit $merge | Out-Null } catch {
+        $rejected = $_.Exception.Message -like '*stale source*'
+    }
+    Assert-Equal $rejected $true 'An older untagged merge cannot receive a higher version'
+    Assert-Equal ((Test-Git @('tag', '--list')) -join ',') $beforeTags 'Stale source rejection creates no tag'
+    Assert-Equal (& $prepare -PullRequest 10 -MergeCommit $merge) 'v0.2.6' 'An older tagged retry still reuses its original version'
 
     $rejected = $false
     try { & $prepare -PullRequest 10 -MergeCommit $secondMerge | Out-Null } catch { $rejected = $true }
