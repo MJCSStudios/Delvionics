@@ -8,9 +8,14 @@ module.exports = (test, web) => {
   function harness(saved = {}, blocked = false) {
     const elements = new Map();
     class Element {
-      constructor() { this.textContent = ''; this.children = []; this.dataset = {}; this.hidden = false; }
+      constructor() { this.textContent = ''; this.children = []; this.dataset = {}; this.hidden = false; this.selectors = new Map(); }
       replaceChildren(...children) { this.children = children; }
       append(...children) { this.children.push(...children); }
+      add(child) { this.children.push(child); }
+      querySelector(selector) {
+        if (!this.selectors.has(selector)) this.selectors.set(selector, new Element());
+        return this.selectors.get(selector);
+      }
     }
     for (const id of ['telemetry-alerts', 'profile-suggestion', 'flight-notices']) elements.set(id, new Element());
     const applied = [], events = {}, messages = [];
@@ -24,7 +29,7 @@ module.exports = (test, web) => {
         createElement: () => new Element(), addEventListener: (key, fn) => { events[key] = fn; }}
     });
     vm.runInContext(fs.readFileSync(path.join(web, 'flight-tools.js'), 'utf8'), context);
-    return {tools: window.deckFlightTools, elements, applied, window, events, messages};
+    return {tools: window.deckFlightTools, elements, applied, window, events, messages, container: new Element()};
   }
 
   test('alerts honor thresholds, hysteresis, missing telemetry and disconnect', () => {
@@ -101,5 +106,67 @@ module.exports = (test, web) => {
     await pending;
     assert.equal(host.dataset.profile, 'p');
     assert.match(h.messages[0], /Another tab/);
+  });
+
+  test('external layout changes clear the applied profile and restore its suggestion', async () => {
+    const h = harness({profiles: [{id: 'p', name: 'Pilot', ship: '', role: 'Pilot', layout: {}}]});
+    h.tools.update({connected: true, crewRole: 'Pilot'});
+    const host = h.elements.get('profile-suggestion');
+    await host.children[1].onclick();
+    assert.equal(host.dataset.profile, '');
+    h.tools.layoutChanged();
+    assert.equal(host.dataset.profile, 'p');
+    h.window.deckLayouts.editing = true;
+    h.tools.refresh();
+    assert.equal(host.dataset.profile, '');
+    h.window.deckLayouts.editing = false;
+    h.tools.refresh();
+    assert.equal(host.dataset.profile, 'p');
+  });
+
+  test('session mute suppresses the optional sound preview without changing the preference', async () => {
+    const h = harness();
+    let beeps = 0;
+    h.window.AudioContext = class {
+      state = 'running'; currentTime = 0;
+      async resume() {}
+      createOscillator() { beeps++; return {frequency: {}, connect: () => ({connect() {}}), start() {}, stop() {}}; }
+      createGain() { return {gain: {setValueAtTime() {}, exponentialRampToValueAtTime() {}}}; }
+    };
+    h.tools.settings(h.container);
+    const mute = h.container.querySelector('#alert-mute');
+    mute.checked = true;
+    mute.onchange();
+    const sound = h.container.querySelector('#alert-sound');
+    sound.checked = true;
+    await sound.onchange();
+    assert.equal(beeps, 0, 'enabling optional sound must respect session mute');
+    assert.equal(sound.checked, true, 'sound preference stays enabled');
+    mute.checked = false;
+    mute.onchange();
+    await sound.onchange();
+    assert.equal(beeps, 1, 'unmuted preview still works');
+  });
+
+  test('late diagnostics cannot restore status invalidated by telemetry or transport changes', async () => {
+    for (const change of ['telemetry', 'transport']) {
+      const h = harness();
+      let complete;
+      h.window.deckConnection = {diagnostics: () => new Promise(resolve => { complete = resolve; })};
+      h.tools.update({connected: true});
+      h.tools.connection('live');
+      h.tools.settings(h.container);
+      if (change === 'telemetry') h.tools.update({connected: false});
+      else { h.tools.connection('reconnecting'); h.tools.connection('live'); }
+      complete({telemetry: 'connected', availableActions: 99});
+      await new Promise(resolve => setImmediate(resolve));
+      const text = h.container.querySelector('#connection-diagnostics').textContent;
+      assert.doesNotMatch(text, /99 actions/, 'discard the old action count');
+      if (change === 'telemetry') assert.doesNotMatch(text, /Game telemetry connected\./);
+      // A fresh check from the current epoch is still allowed.
+      h.window.deckConnection.diagnostics = async () => ({telemetry: 'waiting', availableActions: 0});
+      await h.container.querySelector('#diagnostics-refresh').onclick();
+      assert.match(h.container.querySelector('#connection-diagnostics').textContent, /Waiting for game telemetry/);
+    }
   });
 };

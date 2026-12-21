@@ -82,6 +82,7 @@
     current = data.layout === null ? null : validate(data.layout);
     revision = data.revision;
     ready = true;
+    window.deckFlightTools?.layoutChanged();
   }
 
   // Load after the stream authenticates. Never overwrite a draft on tab resume.
@@ -116,6 +117,7 @@
     if (editing) editor.stop();
     editing = false;
     ui.render();
+    window.deckFlightTools?.refresh();
     window.scrollTo(0, 0);
   }
 
@@ -128,6 +130,7 @@
     revision = index = 0;
     mounted = [];
     exit();
+    window.deckFlightTools?.layoutChanged();
   }
 
   async function save(layout, active) {
@@ -162,6 +165,7 @@
         save, cancel: exit, importFile, exportFile, defaults: widgets.defaults, templates: widgets.templates,
         icon: ui.icon, icons: ui.icons, snapshot: ui.snapshot,
       });
+      window.deckFlightTools?.refresh();
     } catch (error) {
       exit();
       ui.toast('Editor unavailable. Reload the dashboard.');
