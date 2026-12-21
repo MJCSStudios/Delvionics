@@ -13,7 +13,7 @@ $running = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
 if ($running.Count -gt 0) {
     Write-Host "Asking Delvionics to quit ($($running.Id -join ', '))..."
     # Current builds quit cleanly on --quit. Older builds ignore it and are stopped after a grace period.
-    if (Test-Path $exe) { Start-Process $exe -ArgumentList '--quit' -Wait | Out-Null }
+    if (Test-Path $exe) { Start-Process $exe -ArgumentList '--quit' -WindowStyle Hidden -Wait | Out-Null }
     $running | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
     $left = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
     if ($left.Count -gt 0) {
@@ -64,7 +64,7 @@ Write-Host "Published to $out"
 
 if (-not $NoStart) {
     $arguments = if ($Show) { @() } else { @('--hidden') }
-    if ($arguments.Count) { Start-Process $exe -ArgumentList $arguments -WorkingDirectory $out }
-    else { Start-Process $exe -WorkingDirectory $out }
+    if ($arguments.Count) { Start-Process $exe -ArgumentList $arguments -WorkingDirectory $out -WindowStyle Hidden }
+    else { Start-Process $exe -WorkingDirectory $out -WindowStyle Hidden }
     Write-Host ('Started Delvionics' + $(if ($Show) { '.' } else { ' in the notification area.' }))
 }
