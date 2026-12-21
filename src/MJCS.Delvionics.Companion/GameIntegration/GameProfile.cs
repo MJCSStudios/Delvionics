@@ -8,15 +8,18 @@ namespace MJCS.Delvionics.Companion.GameIntegration;
 public static class GameProfile
 {
     /// <summary>Prefer the running game, then a custom installation, then the standard installation.</summary>
-    public static string? Discover(string directory)
+    public static string? Discover(string directory) => Discover(directory, ActiveChannel,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Roberts Space Industries", "StarCitizen"));
+
+    /// <summary>Resolve a profile with explicit process discovery and installation defaults.</summary>
+    internal static string? Discover(string directory, Func<string?> activeChannel, string defaultRoot)
     {
-        string? active = ActiveChannel();
+        string? active = activeChannel();
         if (active is not null)
             return ReadChannel(active);
 
         string config = Path.Combine(directory, "game-path.txt");
-        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-            "Roberts Space Industries", "StarCitizen");
+        string root = defaultRoot;
         if (File.Exists(config))
         {
             try
@@ -39,12 +42,15 @@ public static class GameProfile
         return null;
     }
 
-    private static string? ActiveChannel()
+    private static string? ActiveChannel() => ActiveChannel(Process.GetProcessesByName);
+
+    /// <summary>Select the newest readable game process, disposing every process handle acquired by discovery.</summary>
+    internal static string? ActiveChannel(Func<string, Process[]> getProcesses)
     {
         DateTime latest = DateTime.MinValue;
         string? channel = null;
         foreach (string name in new[] { "StarCitizen", "StarCitizenDev" })
-        foreach (Process process in Process.GetProcessesByName(name))
+        foreach (Process process in getProcesses(name))
         {
             using (process)
             {
@@ -67,13 +73,16 @@ public static class GameProfile
     }
 
     /// <summary>Ignore unavailable files and invalid XML without logging potentially sensitive contents.</summary>
-    public static string? ReadChannel(string channel)
+    public static string? ReadChannel(string channel) => ReadChannel(channel, Directory.GetDirectories);
+
+    /// <summary>Keep directory enumeration replaceable so transient filesystem failures can be verified without changing ACLs.</summary>
+    internal static string? ReadChannel(string channel, Func<string, string[]> getDirectories)
     {
         try
         {
             string clients = Path.Combine(channel, "USER", "Client");
             if (!Directory.Exists(clients)) return null;
-            IEnumerable<string> files = Directory.GetDirectories(clients)
+            IEnumerable<string> files = getDirectories(clients)
                 .Select(client => Path.Combine(client, "Profiles", "default", "attributes.xml"))
                 .Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).ThenBy(path => path);
             foreach (string file in files)
