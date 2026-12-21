@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $merged = @($PullRequests | Where-Object {
-    $_.merged_at -and $_.base.ref -eq 'main' -and
+    $_.merged_at -and $_.base.ref -ceq 'main' -and
     $_.base.repo.full_name -eq $Repository -and $_.merge_commit_sha -eq $Commit
 })
 if ($merged.Count -gt 1) { throw 'Multiple merged PRs matched the release commit.' }
