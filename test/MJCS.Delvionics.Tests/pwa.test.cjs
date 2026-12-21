@@ -10,10 +10,11 @@ const web = process.argv[2];
 const ORIGIN = 'https://192.168.1.17:7443';
 const tests = [];
 const test = (name, body) => tests.push([name, body]);
+require('./flight-tools.test.cjs')(test, web);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test('every dashboard script compiles', () => {
-  for (const file of ['accessibility.js', 'app.js', 'custom.js', 'render.js', 'connection.js', 'sw.js'])
+  for (const file of ['accessibility.js', 'app.js', 'custom.js', 'widgets.js', 'editor.js', 'layouts.js', 'flight-tools.js', 'render.js', 'connection.js', 'sw.js'])
     new vm.Script(fs.readFileSync(path.join(web, file), 'utf8'), { filename: file });
 });
 
@@ -104,9 +105,9 @@ function worker() {
 test('install precaches only the public shell without cookies', async () => {
   const sw = worker();
   await sw.run('install');
-  const keys = [...sw.stores.get('delvionics-shell-v7').keys()].sort();
+  const keys = [...sw.stores.get('delvionics-shell-v8').keys()].sort();
   assert.deepEqual(keys, [
-    '/', '/accessibility.css', '/accessibility.js', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
+    '/', '/accessibility.css', '/accessibility.js', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/flight-tools.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
     '/icons/icon-512.png', '/icons/maskable-512.png', '/layouts.js', '/manifest.webmanifest', '/render.js', '/widgets.css', '/widgets.js',
   ]);
 });
@@ -116,6 +117,7 @@ test('telemetry, actions, pairing, enrollment and credentialed requests bypass t
   const bypass = [
     ['/state', { headers: { Authorization: 'Bearer secret', 'X-StarDeck': '1' } }],
     ['/state', {}],
+    ['/diagnostics', {}],
     ['/layout', {}],
     ['/layout', {method:'POST', body:'{}'}],
     ['/events', { headers: { Accept: 'text/event-stream', 'X-StarDeck': '1' } }],
@@ -140,7 +142,7 @@ test('shell is network first, cached on success, served from cache offline', asy
   const sw = worker();
   let event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
-  assert.equal(sw.stores.get('delvionics-shell-v7').get('/deck.css'), 'live /deck.css');
+  assert.equal(sw.stores.get('delvionics-shell-v8').get('/deck.css'), 'live /deck.css');
   sw.setOffline(true);
   event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
@@ -152,7 +154,7 @@ test('storage failures preserve a successful network response', async () => {
   for (const failure of ['open', 'put']) {
     for (const hasOldCache of [false, true]) {
       const sw = worker();
-      if (hasOldCache) sw.stores.set('delvionics-shell-v7', new Map([['/deck.css', 'old shell']]));
+      if (hasOldCache) sw.stores.set('delvionics-shell-v8', new Map([['/deck.css', 'old shell']]));
       sw.setStorageFailure(failure);
       const event = await sw.run('fetch', { request: sw.request('/deck.css') });
       assert.equal(await (await event.response).text(), 'live /deck.css');
@@ -165,16 +167,17 @@ test('failed responses are never cached', async () => {
   sw.setStatus(401);
   const event = await sw.run('fetch', { request: sw.request('/app.js') });
   assert.equal((await event.response).status, 401);
-  assert.equal(sw.stores.get('delvionics-shell-v7').has('/app.js'), false);
+  assert.equal(sw.stores.get('delvionics-shell-v8').has('/app.js'), false);
 });
 
 test('activate removes old Delvionics caches only', async () => {
   const sw = worker();
   sw.stores.set('stardeck-shell-v1', new Map());
-  sw.stores.set('unrelated', new Map());
   sw.stores.set('delvionics-shell-v7', new Map());
+  sw.stores.set('unrelated', new Map());
+  sw.stores.set('delvionics-shell-v8', new Map());
   await sw.run('activate');
-  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v7', 'unrelated']);
+  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v8', 'unrelated']);
 });
 
 // ---------- Wake lock ----------

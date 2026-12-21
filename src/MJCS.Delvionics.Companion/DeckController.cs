@@ -17,6 +17,14 @@ public sealed class DeckController(GameRelay relay) : Controller
     [HttpGet("/state")]
     public DeckState State() => relay.State;
 
+    /// <summary>Explain game connectivity to an authenticated browser without exposing desktop configuration.</summary>
+    [HttpGet("/diagnostics")]
+    public IActionResult Diagnostics() => Json(new
+    {
+        telemetry = relay.ConnectionState,
+        availableActions = relay.State.Actions.Length
+    });
+
     /// <summary>Forward one authenticated request. Do not retry on missing acknowledgement.</summary>
     [HttpPost("/action")]
     public Task<ActionResult> Press([FromBody] ActionRequest request, CancellationToken cancellationToken) =>

@@ -22,6 +22,7 @@ let paired = false;
     paired = false;
     sample = { connected: false, actions: [] };
     update(sample);
+    window.deckFlightTools?.connection('unpaired');
     if (message) toast(message);
   }
 
@@ -77,6 +78,7 @@ let paired = false;
         continue;
       }
       const controller = new AbortController();
+      window.deckFlightTools?.connection('connecting');
       stream = controller;
       let watchdog;
       const arm = () => { clearTimeout(watchdog); watchdog = setTimeout(() => controller.abort(), SILENCE); };
@@ -94,6 +96,7 @@ let paired = false;
           clearTimeout(watchdog);
           settle(false);
           reset();
+          window.deckFlightTools?.connection('unauthorized');
           options();
           return;
         }
@@ -106,6 +109,7 @@ let paired = false;
           const { value, done } = await reader.read();
           if (done || id !== generation) break;
           arm();
+          window.deckFlightTools?.connection('live', true);
           buffer += value;
           let end;
           while ((end = buffer.indexOf('\n\n')) >= 0) {
@@ -131,6 +135,7 @@ let paired = false;
       }
       if (id !== generation) return;
       paired = false;
+      window.deckFlightTools?.connection('reconnecting');
       sample = offline();
       update(sample);
       settle(false);
@@ -229,9 +234,10 @@ let paired = false;
   window.options = function (message = '') {
     window.deckAccessibility?.beginDialog(dialog);
     dialog.innerHTML = `<div class="row"><h2>PC connection</h2><button class="push" id="done">Done</button></div>
-            <p class="error" role="alert"></p><div id="connection"></div><section id="appSettings"></section>
+            <p class="error" role="alert"></p><div id="connection"></div><section id="flightSettings"></section><section id="appSettings"></section>
             <p>Independent project. Neither endorsed nor supported by RSI or Cloud Imperium Games.</p>`;
     window.delvionicsApp?.settings(dialog.querySelector('#appSettings'));
+    window.deckFlightTools?.settings(dialog.querySelector('#flightSettings'));
     dialog.querySelector('#done').onclick = () => dialog.close();
     dialog.querySelector('.error').textContent = typeof message === 'string' ? message : '';
     const area = dialog.querySelector('#connection');
@@ -319,6 +325,16 @@ let paired = false;
     window.deckAccessibility.openDialog(dialog);
   };
 
+  window.deckConnection = {
+    async diagnostics() {
+      const id = generation;
+      const response = await request('/diagnostics');
+      if (!response.ok) throw Error('Diagnostics unavailable');
+      const data = await response.json();
+      if (id !== generation) throw Error('Connection changed');
+      return data;
+    }
+  };
   initializeLayouts(() => remembered);
   const supplied = location.hash.slice(1);
   if (supplied) history.replaceState(null, '', '/');

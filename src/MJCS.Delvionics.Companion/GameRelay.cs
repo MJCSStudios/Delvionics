@@ -37,6 +37,10 @@ public sealed class GameRelay(IGameClient game, ILogger<GameRelay> logger) : Bac
     /// <summary>True after the game explicitly refused the passphrase. The worker stops until restarted.</summary>
     public bool Rejected => rejected;
 
+    /// <summary>Sanitized connection status for paired browsers; never includes credentials or raw errors.</summary>
+    public string ConnectionState => game is NoGameClient ? "needs-passphrase" :
+        rejected ? "rejected" : state.Connected ? "connected" : "waiting";
+
     /// <summary>Reconnects with bounded backoff. Never retries an action or stores a history.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
