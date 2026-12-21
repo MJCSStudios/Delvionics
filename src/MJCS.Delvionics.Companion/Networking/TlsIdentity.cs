@@ -1,3 +1,4 @@
+using MJCS.Delvionics.Companion.Compatibility;
 using MJCS.Delvionics.Companion.Pairing;
 using System.Net;
 using System.Runtime.Versioning;
@@ -9,7 +10,7 @@ namespace MJCS.Delvionics.Companion.Networking;
 /// <summary>Retain the local HTTPS identity without writing an unprotected private key or modifying trust stores.</summary>
 internal static class TlsIdentity
 {
-    private static readonly byte[] Purpose = "MJCS.StarDeck.TLS.v1"u8.ToArray();
+    private static readonly byte[] Purpose = "MJCS.Delvionics.TLS.v1"u8.ToArray();
 
     /// <summary>Server certificates from the local CA are replaced this long before they expire.</summary>
     internal static readonly TimeSpan RenewBefore = TimeSpan.FromDays(30);
@@ -107,7 +108,7 @@ internal static class TlsIdentity
     [SupportedOSPlatform("windows")]
     private static X509Certificate2 Load(string path)
     {
-        byte[] pfx = ProtectedData.Unprotect(File.ReadAllBytes(path), Purpose, DataProtectionScope.CurrentUser);
+        byte[] pfx = IdentityProtection.Unprotect(File.ReadAllBytes(path), Purpose, LegacyBranding.TlsPurpose);
         try
         {
             return X509CertificateLoader.LoadPkcs12(pfx, null);

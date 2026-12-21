@@ -30,7 +30,7 @@ let paired = false;
         return fetch(path, {
             method: body ? 'POST' : 'GET',
             headers: {
-                'X-StarDeck': '1',
+                'X-Delvionics': '1',
                 ...(key ? { Authorization: 'Bearer ' + key } : {}),
                 'Content-Type': 'application/json',
             },
@@ -43,7 +43,7 @@ let paired = false;
     }
 
     // Live updates arrive on one streaming response (Server-Sent Events format read with fetch, so the
-    // Authorization and X-StarDeck headers still apply). The server pushes only changed samples, at most
+    // Authorization and X-Delvionics headers still apply). The server pushes only changed samples, at most
     // ten per second, plus a heartbeat every 15 s. One stream per tab. Replies from an old pairing are ignored.
     let stream = null;
     let wake = null;
@@ -100,7 +100,7 @@ let paired = false;
                 arm();
                 const response = await fetch('/events', {
                     headers: {
-                        'X-StarDeck': '1',
+                        'X-Delvionics': '1',
                         Accept: 'text/event-stream',
                         ...(key ? { Authorization: 'Bearer ' + key } : {}),
                     },

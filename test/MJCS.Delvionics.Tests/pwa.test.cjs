@@ -105,7 +105,7 @@ function worker() {
 test('install precaches only the public shell without cookies', async () => {
   const sw = worker();
   await sw.run('install');
-  const keys = [...sw.stores.get('delvionics-shell-v8').keys()].sort();
+  const keys = [...sw.stores.get('delvionics-shell-v9').keys()].sort();
   assert.deepEqual(keys, [
     '/', '/accessibility.css', '/accessibility.js', '/app.js', '/connection.js', '/custom.js', '/deck.css', '/editor.css', '/editor.js', '/flight-tools.js', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
     '/icons/icon-512.png', '/icons/maskable-512.png', '/layouts.js', '/manifest.webmanifest', '/render.js', '/widgets.css', '/widgets.js',
@@ -115,12 +115,12 @@ test('install precaches only the public shell without cookies', async () => {
 test('telemetry, actions, pairing, enrollment and credentialed requests bypass the worker', async () => {
   const sw = worker();
   const bypass = [
-    ['/state', { headers: { Authorization: 'Bearer secret', 'X-StarDeck': '1' } }],
+    ['/state', { headers: { Authorization: 'Bearer secret', 'X-Delvionics': '1' } }],
     ['/state', {}],
     ['/diagnostics', {}],
     ['/layout', {}],
     ['/layout', {method:'POST', body:'{}'}],
-    ['/events', { headers: { Accept: 'text/event-stream', 'X-StarDeck': '1' } }],
+    ['/events', { headers: { Accept: 'text/event-stream', 'X-Delvionics': '1' } }],
     ['/action', { method: 'POST', body: '{"name":"v_lights"}' }],
     ['/pair', { method: 'POST', body: '["123456"]' }],
     ['/remember', { method: 'POST', body: '{}' }],
@@ -142,7 +142,7 @@ test('shell is network first, cached on success, served from cache offline', asy
   const sw = worker();
   let event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
-  assert.equal(sw.stores.get('delvionics-shell-v8').get('/deck.css'), 'live /deck.css');
+  assert.equal(sw.stores.get('delvionics-shell-v9').get('/deck.css'), 'live /deck.css');
   sw.setOffline(true);
   event = await sw.run('fetch', { request: sw.request('/deck.css') });
   assert.equal(await (await event.response).text(), 'live /deck.css');
@@ -154,7 +154,7 @@ test('storage failures preserve a successful network response', async () => {
   for (const failure of ['open', 'put']) {
     for (const hasOldCache of [false, true]) {
       const sw = worker();
-      if (hasOldCache) sw.stores.set('delvionics-shell-v8', new Map([['/deck.css', 'old shell']]));
+      if (hasOldCache) sw.stores.set('delvionics-shell-v9', new Map([['/deck.css', 'old shell']]));
       sw.setStorageFailure(failure);
       const event = await sw.run('fetch', { request: sw.request('/deck.css') });
       assert.equal(await (await event.response).text(), 'live /deck.css');
@@ -167,7 +167,7 @@ test('failed responses are never cached', async () => {
   sw.setStatus(401);
   const event = await sw.run('fetch', { request: sw.request('/app.js') });
   assert.equal((await event.response).status, 401);
-  assert.equal(sw.stores.get('delvionics-shell-v8').has('/app.js'), false);
+  assert.equal(sw.stores.get('delvionics-shell-v9').has('/app.js'), false);
 });
 
 test('activate removes old Delvionics caches only', async () => {
@@ -175,9 +175,9 @@ test('activate removes old Delvionics caches only', async () => {
   sw.stores.set('stardeck-shell-v1', new Map());
   sw.stores.set('delvionics-shell-v7', new Map());
   sw.stores.set('unrelated', new Map());
-  sw.stores.set('delvionics-shell-v8', new Map());
+  sw.stores.set('delvionics-shell-v9', new Map());
   await sw.run('activate');
-  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v8', 'unrelated']);
+  assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v9', 'unrelated']);
 });
 
 // ---------- Wake lock ----------
@@ -262,7 +262,7 @@ test('preference is remembered and restored on the next visit', async () => {
   const first = page();
   assert.equal(first.app.keepAwake, false);
   assert.equal(await first.app.setKeepAwake(true), true);
-  assert.equal(first.storage.get('stardeck.keepAwake'), '1');
+  assert.equal(first.storage.get('delvionics.keepAwake'), '1');
   assert.equal(first.app.wakeState, 'active');
   assert.equal(first.locks.length, 1);
 
@@ -273,7 +273,7 @@ test('preference is remembered and restored on the next visit', async () => {
   assert.equal(second.app.wakeState, 'active');
 
   await second.app.setKeepAwake(false);
-  assert.equal(second.storage.get('stardeck.keepAwake'), '0');
+  assert.equal(second.storage.get('delvionics.keepAwake'), '0');
   assert.equal(second.locks[0].released, true);
   assert.equal(second.app.wakeState, 'off');
 });
@@ -313,7 +313,7 @@ test('unsupported browsers keep the preference and report it', async () => {
   const p = page({ wakeLock: 'none' });
   await p.app.setKeepAwake(true);
   assert.equal(p.app.wakeState, 'unsupported');
-  assert.equal(p.storage.get('stardeck.keepAwake'), '1');
+  assert.equal(p.storage.get('delvionics.keepAwake'), '1');
 });
 
 test('permission failure and other errors are reported without retry loops', async () => {
@@ -408,7 +408,7 @@ test('custom labels and stored data are sanitized', () => {
   const bidi = String.fromCharCode(0x202e);
   const bell = String.fromCharCode(7);
   const storage = new Map([
-    ['stardeck.custom', JSON.stringify([
+    ['delvionics.custom', JSON.stringify([
       { action: 'v_ok', label: 'Ta' + bidi + 'b' + bell + 'let', icon: 'nope' },
       { action: '<img src=x>', label: 'bad' },
       { action: 'javascript:alert(1)', label: 'bad' },
@@ -424,7 +424,7 @@ test('custom labels and stored data are sanitized', () => {
   ]);
   assert.throws(() => custom.add('bad name', 'x', 'star'));
   assert.throws(() => custom.add('', 'x', 'star'));
-  const broken = customPage(new Map([['stardeck.custom', '{not json']])).custom;
+  const broken = customPage(new Map([['delvionics.custom', '{not json']])).custom;
   assert.equal(broken.buttons.length, 0);
 });
 
@@ -442,6 +442,23 @@ test('offline state is reported', () => {
   assert.equal(p.app.online(), true);
   p.navigator.onLine = false;
   assert.equal(p.app.online(), false);
+});
+
+test('old wake preference migrates and the current preference wins', () => {
+  const storage = new Map([['stardeck.keepAwake', '1']]);
+  assert.equal(page({ storage }).app.keepAwake, true);
+  assert.equal(storage.get('delvionics.keepAwake'), '1');
+  storage.set('delvionics.keepAwake', '0');
+  assert.equal(page({ storage }).app.keepAwake, false);
+});
+
+test('old custom layouts migrate through validation without overwriting current layouts', () => {
+  const previous = [{ action: 'v_lights', label: 'Lights', icon: 'lights' }];
+  const storage = new Map([['stardeck.custom', JSON.stringify(previous)]]);
+  assert.deepEqual(customPage(storage).custom.buttons, previous);
+  assert.deepEqual(JSON.parse(storage.get('delvionics.custom')), previous);
+  storage.set('delvionics.custom', '[]');
+  assert.deepEqual(customPage(storage).custom.buttons, []);
 });
 
 (async () => {
