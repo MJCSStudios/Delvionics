@@ -51,7 +51,24 @@ function createLayouts() {
                 throw Error('Each screen can contain up to 48 tiles.');
             page.tiles.forEach((tile, j) => {
                 const pos = where + ', tile ' + (j + 1);
-                requireFields(tile, ['kind', 'key', 'label', 'icon', 'width', 'color'], pos);
+                requireFields(
+                    tile,
+                    [
+                        'kind',
+                        'key',
+                        'label',
+                        'icon',
+                        'width',
+                        'color',
+                        ...(tile != null && Object.hasOwn(tile, 'height') ? ['height'] : []),
+                    ],
+                    pos,
+                );
+                if (
+                    Object.hasOwn(tile, 'height') &&
+                    (typeof tile.height !== 'number' || ![0.5, 1].includes(tile.height))
+                )
+                    throw Error('Invalid tile height on ' + pos + '.');
                 if (
                     !name(tile.label, 32) ||
                     typeof tile.icon !== 'string' ||

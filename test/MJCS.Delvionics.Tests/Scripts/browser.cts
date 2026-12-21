@@ -195,6 +195,12 @@ async function layoutEditor(page: Page, width: number) {
     await page.getByText('2 wide', { exact: true }).click();
     assert.equal(await page.getByText('2 wide', { exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.getByText('2 wide', { exact: true }).evaluate((el) => el === document.activeElement), true);
+    const fullHeight = await page.locator('.ed-picked').evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(fullHeight >= 98 && fullHeight <= 140, 'full tile must retain its original height: ' + fullHeight);
+    await page.getByRole('button', { name: 'Half', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Half', exact: true }).getAttribute('aria-pressed'), 'true');
+    const halfHeight = await page.locator('.ed-picked').evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(halfHeight <= fullHeight / 2 && halfHeight >= 44 && halfHeight <= 70);
     const swatches = page.locator('.ed-panel button[aria-label="Teal"]');
     assert.equal(await swatches.getAttribute('aria-pressed'), 'true');
     const icon = page.locator('.ed-picker button').first();
@@ -223,6 +229,7 @@ async function layoutEditor(page: Page, width: number) {
     assert.deepEqual(Object.keys(layout).sort(), ['pages', 'version']);
     assert.equal(layout.pages.at(-1).tiles.at(-1).label, 'Taxi lights');
     assert.equal(layout.pages.at(-1).tiles.at(-1).width, 2);
+    assert.equal(layout.pages.at(-1).tiles.at(-1).height, 0.5);
     assert.equal(bytes.includes('PrivatePilot'), false);
     const load = (obj: unknown) =>
         page.setInputFiles('#ed-import', {
@@ -232,6 +239,11 @@ async function layoutEditor(page: Page, width: number) {
         });
     await load({ version: 1, pages: [] });
     await page.waitForFunction(() => (document.querySelector('dialog .ed-note')?.textContent?.length || 0) > 0);
+    await load({ version: 1, pages: [{ name: 'Malformed', icon: 'star', tiles: [null] }] });
+    await page.waitForFunction(() =>
+        document.querySelector('dialog .ed-note')?.textContent?.includes('Unexpected fields in screen 1, tile 1.'),
+    );
+    assert.match((await page.locator('dialog .ed-note').textContent())!, /Choose a Delvionics layout file\./);
     layout.pages.at(-1).name = 'Docking';
     await load(layout);
     await page.locator('dialog button.primary').click();
@@ -244,6 +256,14 @@ async function layoutEditor(page: Page, width: number) {
     await page.locator('nav button').nth(6).click();
     await page.waitForSelector('.dw-grid .dw-action:enabled');
     assert.match((await page.locator('.dw-grid').textContent())!, /Taxi lights/);
+    assert.equal(await page.locator('.dw-grid .dw-half').count(), 1);
+    const savedHalfHeight = await page.locator('.dw-grid .dw-half').evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(savedHalfHeight >= 44 && savedHalfHeight <= 70, 'saved half tile height: ' + savedHalfHeight);
+    const savedFullHeight = await page
+        .locator('.dw-grid .dw-tile:not(.dw-half):not(.dw-stats)')
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(savedFullHeight >= 98 && savedFullHeight <= 140, 'saved full tile height: ' + savedFullHeight);
     await shot('layout-saved');
     // Simulate a phone home-indicator inset at both responsive widths.
     await page.evaluate(() => document.body.style.setProperty('--safe-bottom', '34px'));

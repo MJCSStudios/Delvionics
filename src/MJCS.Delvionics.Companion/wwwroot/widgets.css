@@ -1,9 +1,10 @@
 /* Shared tile visuals. The layout editor owns its own drag targets and grid. */
 .dw-grid {
+    --tile-gap: 12px;
     display: grid;
     gap: 12px;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-auto-rows: clamp(104px, 14vh, 136px);
+    grid-auto-rows: calc((clamp(104px, 14vh, 136px) - var(--tile-gap)) / 2);
 }
 .dw-tile {
     display: flex;
@@ -102,7 +103,8 @@
 @media (max-width: 920px) {
     .dw-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-auto-rows: 100px;
+        grid-auto-rows: calc((100px - var(--tile-gap)) / 2);
+        --tile-gap: 8px;
         gap: 8px;
     }
 }
@@ -152,6 +154,65 @@
 @media (min-width: 921px) {
     .dw-grid.dw-flight > .dw-stats:nth-child(7) {
         grid-column: 4 / span 3 !important;
-        grid-row: 1 / span 2 !important;
+        grid-row: 1 / span 4 !important;
     }
+}
+
+/* Compact tiles use half-row tracks in both layout views. */
+.dw-half {
+    gap: 3px;
+    padding: 4px 7px;
+}
+.dw-half > small,
+.dw-half > strong {
+    -webkit-line-clamp: 1;
+}
+.dw-half.dw-data > b {
+    font-size: 1rem;
+    -webkit-line-clamp: 1;
+}
+.dw-half.dw-action {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 6px;
+    text-align: left;
+}
+.dw-half.dw-action > svg {
+    grid-row: span 2;
+    width: 20px;
+    height: 20px;
+}
+.dw-half.dw-action > strong,
+.dw-half.dw-action > small {
+    width: 100%;
+}
+.dw-half.dw-action > strong {
+    font-size: 0.75rem;
+}
+.dw-half .dw-bar > i {
+    height: 3px;
+}
+.dw-half.dw-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px 9px;
+    padding: 8px;
+}
+.dw-half.dw-stats > small {
+    grid-column: 1/-1;
+    margin: 0;
+}
+.dw-half .dw-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px;
+    font-size: 0.625rem;
+}
+.dw-half .dw-row > svg {
+    display: none;
+}
+.dw-half .dw-row > b {
+    font-size: 0.6875rem;
+}
+.dw-half .dw-row > i {
+    height: 3px;
 }
