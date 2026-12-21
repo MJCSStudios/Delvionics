@@ -85,6 +85,34 @@ test('saved-layout intoxication widget distinguishes unknown readings from sober
     }
 });
 
+test('layout validation rejects malformed tiles with their screen and tile location', () => {
+    const context = vm.createContext({
+        window: { deckWidgets: { catalog: () => [{ kind: 'widget', key: 'speed' }] }, deckEditor: {} },
+        document: { querySelector: () => ({}) },
+    });
+    vm.runInContext(fs.readFileSync(path.join(web, 'layouts.js'), 'utf8'), context);
+    const layouts = (context.window as Pick<Window, 'deckLayouts'>).deckLayouts;
+    layouts.init({
+        icon: () => '',
+        icons: ['star'],
+        snapshot: () => ({}),
+        page: () => 0,
+        remembered: () => false,
+        render() {},
+        toast() {},
+    });
+    const layout = (tile: unknown) => ({ version: 1, pages: [{ name: 'Flight', icon: 'star', tiles: [tile] }] });
+    for (const malformed of [null, undefined, false, 0, 'tile', []]) {
+        assert.throws(
+            () => layouts.validate(layout(malformed)),
+            /Unexpected fields in screen 1, tile 1\. Choose a Delvionics layout file\./,
+        );
+    }
+    const tile = { kind: 'widget', key: 'speed', label: 'Speed', icon: 'star', width: 1, color: 0 };
+    for (const candidate of [layout(tile), layout({ ...tile, height: 1 }), layout({ ...tile, height: 0.5 })])
+        assert.equal(layouts.validate(candidate), candidate);
+});
+
 // ---------- Service worker ----------
 
 function worker() {

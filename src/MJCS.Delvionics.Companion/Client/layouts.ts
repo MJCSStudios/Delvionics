@@ -60,7 +60,7 @@ function createLayouts() {
                         'icon',
                         'width',
                         'color',
-                        ...(Object.hasOwn(tile, 'height') ? ['height'] : []),
+                        ...(tile != null && Object.hasOwn(tile, 'height') ? ['height'] : []),
                     ],
                     pos,
                 );

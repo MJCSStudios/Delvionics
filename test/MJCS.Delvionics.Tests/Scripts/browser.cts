@@ -239,6 +239,11 @@ async function layoutEditor(page: Page, width: number) {
         });
     await load({ version: 1, pages: [] });
     await page.waitForFunction(() => (document.querySelector('dialog .ed-note')?.textContent?.length || 0) > 0);
+    await load({ version: 1, pages: [{ name: 'Malformed', icon: 'star', tiles: [null] }] });
+    await page.waitForFunction(() =>
+        document.querySelector('dialog .ed-note')?.textContent?.includes('Unexpected fields in screen 1, tile 1.'),
+    );
+    assert.match((await page.locator('dialog .ed-note').textContent())!, /Choose a Delvionics layout file\./);
     layout.pages.at(-1).name = 'Docking';
     await load(layout);
     await page.locator('dialog button.primary').click();
