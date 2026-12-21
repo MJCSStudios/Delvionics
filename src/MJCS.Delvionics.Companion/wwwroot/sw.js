@@ -2,13 +2,14 @@
 // Delvionics service worker: app shell only.
 // Telemetry (/state), actions (/action), pairing (/pair), enrollment (/remember, /forget), any request with
 // credentials and every other path go straight to the network and are never stored. The shell holds no secrets.
-const CACHE = 'delvionics-shell-v7';
+const CACHE = 'delvionics-shell-v8';
 const SHELL = [
   '/',
   '/deck.css',
   '/editor.css',
   '/editor.js',
   '/layouts.js',
+  '/flight-tools.js',
   '/widgets.css',
   '/widgets.js',
   '/app.js',

@@ -20,7 +20,7 @@ public static class CompanionHost
     internal static readonly IReadOnlySet<string> PublicPaths = new HashSet<string>(StringComparer.Ordinal)
     {
         "/", "/pair", "/accessibility.js", "/accessibility.css", "/deck.css", "/render.js", "/connection.js", "/app.js", "/custom.js", "/sw.js", "/manifest.webmanifest",
-        "/layouts.js", "/widgets.js", "/widgets.css", "/editor.js", "/editor.css",
+        "/layouts.js", "/widgets.js", "/widgets.css", "/editor.js", "/editor.css", "/flight-tools.js",
         "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"
     };
 
