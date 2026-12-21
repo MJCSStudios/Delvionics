@@ -1,8 +1,8 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
-using System.Runtime.Versioning;
 using Microsoft.Win32;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Pairing;
+using MJCS.Delvionics.Game;
+using System.Runtime.Versioning;
 
 namespace MJCS.Delvionics.Tests;
 

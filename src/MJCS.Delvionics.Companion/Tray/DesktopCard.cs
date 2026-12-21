@@ -1,5 +1,3 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
 using System.Drawing;
 using System.Windows.Forms;
 

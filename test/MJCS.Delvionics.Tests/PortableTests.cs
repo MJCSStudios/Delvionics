@@ -1,7 +1,5 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
 using Microsoft.Extensions.FileProviders;
+using MJCS.Delvionics.Companion.Hosting;
 using MJCS.Delvionics.Companion.Tray;
 
 namespace MJCS.Delvionics.Tests;

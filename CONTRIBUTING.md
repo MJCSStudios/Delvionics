@@ -94,3 +94,16 @@ The active protection rule on `main` requires a pull request, a successful **Git
 The rule currently requires **zero approving reviews**. This permits the maintainer to merge their own work; it does not give contributors merge permission or guarantee acceptance. Maintainers decide whether a contribution fits the project and is ready to merge. These written requirements guide review; only the configured GitHub rules are automatically enforced.
 
 Do not create release tags or publish release assets as part of an ordinary contribution. Release tags can trigger automatic public releases; maintainers handle releases using the [release process](docs/Releasing.md).
+
+## Coverage reporting
+
+Run the complete C# suite with production coverage on Windows:
+
+```powershell
+dotnet test MJCS.Delvionics.slnx -c Release --collect "Code Coverage" --settings test/coverage.runsettings --results-directory TestResults
+./tools/write-coverage-summary.ps1 -ResultsDirectory TestResults
+```
+
+The existing test SDK produces Cobertura XML without another collector package. The configuration includes the three production assemblies and excludes generated code. Results combine unit and integration tests; they do not measure JavaScript coverage or enable the opt-in browser suite. Desktop tests use isolated STA message loops, synthetic game/profile/HTTP boundaries, temporary settings, and unique instance names.
+
+CI runs the same coverage collection, writes assembly and overall line/branch rates plus focused line coverage for the tray coordinator, credential dialogs, and game profile discovery to its job summary, and uploads the XML and Markdown summary with the `test-results` artifact. Coverage is reported without a percentage gate; assertions continue to determine test success.

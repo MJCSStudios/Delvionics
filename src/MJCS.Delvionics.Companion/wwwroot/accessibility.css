@@ -1,32 +1,136 @@
 /* Accessible focus, reflow, touch targets and platform contrast preferences. */
-.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
-:focus-visible { outline:3px solid var(--c); outline-offset:3px }
-button[aria-pressed="true"] { border-color:var(--c); box-shadow:inset 0 0 0 1px currentColor }
-header button, .ed-btn, .ed-picker .ed-btn, .ed-handle { min-width:44px; min-height:44px }
-.ed-picker .ed-btn { width:44px; height:44px }
-.ed-handle { width:44px; height:44px }
-.dw-grid, .ed-grid { grid-auto-rows:minmax(6.5rem,auto) }
-.key small, .dw-tile small, .ed-help { font-size:.75rem }
-.hud .strip b, .dw-tile, .key, .ed-btn { overflow-wrap:anywhere }
-@media (max-width:480px) {
-  body:not(.ed-editing) header > div { gap:4px }
-  body:not(.ed-editing) header > div > svg:first-child { width:30px!important; height:30px!important }
-  body:not(.ed-editing) header .word { height:14px; max-width:calc(100vw - 230px) }
-  header .tag { white-space:normal; letter-spacing:.06em }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
-@media (prefers-reduced-motion:reduce) {
-  *, *::before, *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
-  button:active { transform:none }
+:focus-visible {
+    outline: 3px solid var(--c);
+    outline-offset: 3px;
 }
-@media (forced-colors:active) {
-  body { --c:Highlight; --mut:CanvasText; --line:CanvasText; --a:CanvasText; background:Canvas; color:CanvasText }
-  header, nav, section, dialog, .dw-tile, .ed-panel, .ed-btn, .key, .mode, .meter, .hud, .tag, output {
-    background:Canvas!important; color:CanvasText!important; border-color:CanvasText!important; box-shadow:none!important
-  }
-  button:disabled { opacity:1; color:GrayText!important }
-  button[aria-pressed="true"], button.active, .ed-picked { outline:3px solid Highlight; outline-offset:-3px }
-  :focus-visible { outline:3px solid Highlight; outline-offset:3px }
-  input, select, textarea { background:Field!important; color:FieldText!important; border:1px solid FieldText }
+button[aria-pressed='true'] {
+    border-color: var(--c);
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+header button,
+.ed-btn,
+.ed-picker .ed-btn,
+.ed-handle {
+    min-width: 44px;
+    min-height: 44px;
+}
+.ed-picker .ed-btn {
+    width: 44px;
+    height: 44px;
+}
+.ed-handle {
+    width: 44px;
+    height: 44px;
+}
+.dw-grid,
+.ed-grid {
+    grid-auto-rows: minmax(6.5rem, auto);
+}
+.key small,
+.dw-tile small,
+.ed-help {
+    font-size: 0.75rem;
+}
+.hud .strip b,
+.dw-tile,
+.key,
+.ed-btn {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+    body:not(.ed-editing) header > div {
+        gap: 4px;
+    }
+    body:not(.ed-editing) header > div > svg:first-child {
+        width: 30px !important;
+        height: 30px !important;
+    }
+    body:not(.ed-editing) header .word {
+        height: 14px;
+        max-width: calc(100vw - 230px);
+    }
+    header .tag {
+        white-space: normal;
+        letter-spacing: 0.06em;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+    button:active {
+        transform: none;
+    }
+}
+@media (forced-colors: active) {
+    body {
+        --c: Highlight;
+        --mut: CanvasText;
+        --line: CanvasText;
+        --a: CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+    header,
+    nav,
+    section,
+    dialog,
+    .dw-tile,
+    .ed-panel,
+    .ed-btn,
+    .key,
+    .mode,
+    .meter,
+    .hud,
+    .tag,
+    output {
+        background: Canvas !important;
+        color: CanvasText !important;
+        border-color: CanvasText !important;
+        box-shadow: none !important;
+    }
+    button:disabled {
+        opacity: 1;
+        color: GrayText !important;
+    }
+    button[aria-pressed='true'],
+    button.active,
+    .ed-picked {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
+    }
+    :focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 3px;
+    }
+    input,
+    select,
+    textarea {
+        background: Field !important;
+        color: FieldText !important;
+        border: 1px solid FieldText;
+    }
 }
 
-.ed-label, dialog label, .hud small, .power .tile small, .custom-list small { font-size:.75rem }
+.ed-label,
+dialog label,
+.hud small,
+.power .tile small,
+.custom-list small {
+    font-size: 0.75rem;
+}

@@ -1,6 +1,10 @@
+using MJCS.Delvionics.Companion.GameIntegration;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
+using MJCS.Delvionics.Companion.Tray.Controls;
+using MJCS.Delvionics.Companion.Updates;
 using MJCS.Delvionics.Core;
 using MJCS.Delvionics.Game;
-using System.Diagnostics;
 using System.Security;
 using System.Windows.Forms;
 
@@ -13,13 +17,13 @@ namespace MJCS.Delvionics.Companion.Tray;
 internal sealed class TrayApplication : ApplicationContext
 {
     private readonly CompanionRuntime runtime;
+    private readonly TrayApplicationServices services;
     private readonly SynchronizationContext ui;
     private readonly NotifyIcon icon;
     private readonly ContextMenuStrip menu = new();
     private readonly StatusForm form;
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 1000 };
-    private readonly StartupRegistration startup = new();
-    private readonly string? executable = Environment.ProcessPath;
+    private readonly string? executable;
     private readonly bool hidden;
     private TelemetryState lastTelemetry = TelemetryState.NeedsPassphrase;
     private readonly string settingsDirectory;
@@ -31,7 +35,7 @@ internal sealed class TrayApplication : ApplicationContext
     private bool trayHintShown;
     private bool pinIssued;
     private int ticks;
-    private readonly HttpClient updatesHttp = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+    private readonly HttpClient updatesHttp;
     private readonly CancellationTokenSource updateLifetime = new();
     private readonly ReleaseUpdates updates;
     private Uri? releaseLink;
@@ -39,8 +43,11 @@ internal sealed class TrayApplication : ApplicationContext
     private string updateMessage = "Automatic checks are off. No check has been made.";
 
     internal TrayApplication(CompanionRuntime runtime, SingleInstance instance, bool hidden, string? configured, string? warning,
-        string settingsDirectory, string? network)
+        string settingsDirectory, string? network, TrayApplicationServices? services = null)
     {
+        this.services = services ?? new TrayApplicationServices();
+        executable = this.services.Executable;
+        updatesHttp = new HttpClient(this.services.UpdatesHandler ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         this.settingsDirectory = settingsDirectory;
         updates = new ReleaseUpdates(updatesHttp, settingsDirectory);
         this.network = network;
@@ -86,7 +93,7 @@ internal sealed class TrayApplication : ApplicationContext
             Icon = Theme.AppIcon(SystemInformation.SmallIconSize),
             Text = "MJCS Delvionics: starting",
             ContextMenuStrip = menu,
-            Visible = true
+            Visible = this.services.ShowTrayIcon
         };
         icon.MouseClick += (_, e) =>
         {
@@ -108,6 +115,19 @@ internal sealed class TrayApplication : ApplicationContext
         ui.Post(_ => _ = InitializeAsync(configured), null);
     }
 
+    /// <summary>The window owned by this application context.</summary>
+    internal StatusForm Window => form;
+
+    /// <summary>Owned shell controls; exposed internally for desktop integration verification.</summary>
+    internal NotifyIcon Icon => icon;
+    internal ContextMenuStrip Menu => menu;
+
+    /// <summary>Display a shell notification only when the notification-area icon is enabled.</summary>
+    private void ShowBalloonTip(int timeout, string title, string message, ToolTipIcon kind)
+    {
+        if (services.ShowTrayIcon) icon.ShowBalloonTip(timeout, title, message, kind);
+    }
+
     /// <summary>Prefer the environment value, then the game profile. Without either, run with telemetry off.</summary>
     private async Task InitializeAsync(string? configured)
     {
@@ -117,17 +137,17 @@ internal sealed class TrayApplication : ApplicationContext
         {
             if (GameClient.IsValidPassphrase(configured))
             {
-                await StartAsync(new GameClient(configured));
+                await StartAsync(services.CreateGameClient(configured));
                 return;
             }
             notice = "DELVIONICS_PASSPHRASE is not 1–128 printable ASCII characters. Ignoring it.";
         }
 
         // Profile discovery touches the disk and process list. Keep it off the UI thread.
-        string? profile = await Task.Run(() => GameProfile.Discover(AppContext.BaseDirectory));
+        string? profile = await Task.Run(services.DiscoverProfile);
         if (profile is not null)
         {
-            await StartAsync(new GameClient(profile), notice);
+            await StartAsync(services.CreateGameClient(profile), notice);
             return;
         }
         // The window offers the passphrase whenever the operator wants game data. Never block on a dialog here.
@@ -135,12 +155,12 @@ internal sealed class TrayApplication : ApplicationContext
         if (hidden && !quitting && runtime.Status.Service == ServiceState.Running)
         {
             balloonOffersPassphrase = true;
-            icon.ShowBalloonTip(10000, "MJCS Delvionics", "Running without game telemetry. Click here to enter the passphrase.", ToolTipIcon.Info);
+            ShowBalloonTip(10000, "MJCS Delvionics", "Running without game telemetry. Click here to enter the passphrase.", ToolTipIcon.Info);
         }
     }
 
     /// <summary>Show the masked prompt. Retry re-reads the game profile, Cancel changes nothing.</summary>
-    private async Task PromptPassphraseAsync(string? reason)
+    internal async Task PromptPassphraseAsync(string? reason)
     {
         if (prompting || quitting) return;
         prompting = true;
@@ -151,17 +171,17 @@ internal sealed class TrayApplication : ApplicationContext
                 : null));
             while (true)
             {
-                DialogResult result = form.Visible ? dialog.ShowDialog(form) : dialog.ShowDialog();
+                DialogResult result = services.ShowPassphrase(dialog, form.Visible ? form : null);
                 if (result == DialogResult.OK)
                 {
-                    await StartAsync(new GameClient(dialog.TakePassphrase()));
+                    await StartAsync(services.CreateGameClient(dialog.TakePassphrase()));
                     return;
                 }
                 if (result != DialogResult.Retry) return;
-                string? profile = await Task.Run(() => GameProfile.Discover(AppContext.BaseDirectory));
+                string? profile = await Task.Run(services.DiscoverProfile);
                 if (profile is not null)
                 {
-                    await StartAsync(new GameClient(profile));
+                    await StartAsync(services.CreateGameClient(profile));
                     return;
                 }
                 dialog.ShowError("Still no usable passphrase in the game profile. Enable telemetry in the game, or paste it here.");
@@ -174,7 +194,7 @@ internal sealed class TrayApplication : ApplicationContext
     }
 
     /// <summary>(Re)start the dashboard with a new game client. Pairing links and saved browsers stay valid.</summary>
-    private async Task StartAsync(IGameClient client, string? notice = null)
+    internal async Task StartAsync(IGameClient client, string? notice = null)
     {
         if (quitting)
         {
@@ -188,7 +208,7 @@ internal sealed class TrayApplication : ApplicationContext
         {
             form.SetMessage(failure, Theme.Danger);
             balloonOffersPassphrase = false;
-            if (!form.Visible) icon.ShowBalloonTip(10000, "MJCS Delvionics", failure, ToolTipIcon.Error);
+            if (!form.Visible) ShowBalloonTip(10000, "MJCS Delvionics", failure, ToolTipIcon.Error);
             return;
         }
         form.SetMessage(notice ?? "Before pairing, compare the certificate fingerprint under Settings → HTTPS certificates.",
@@ -205,28 +225,26 @@ internal sealed class TrayApplication : ApplicationContext
     /// <summary>Read the firewall rules off the UI thread. Reading needs no administrator rights.</summary>
     private async Task RefreshFirewallAsync()
     {
-        FirewallState state = await Task.Run(() => FirewallAccess.Read(executable, CompanionHost.Port));
+        FirewallState state = await Task.Run(() => services.ReadFirewall(executable, CompanionHost.Port));
         if (!quitting) form.SetFirewall(state);
     }
 
     /// <summary>Run this executable once as administrator to add the rule. Windows asks for permission first.</summary>
-    private async Task AllowFirewallAsync()
+    internal async Task AllowFirewallAsync()
     {
         if (quitting || !StartupRegistration.CanRegister(executable)) return;
         form.SetFirewall(FirewallState.Checking);
         bool cancelled = false;
         try
         {
-            using System.Diagnostics.Process? helper = System.Diagnostics.Process.Start(
-                new System.Diagnostics.ProcessStartInfo(executable!, CompanionOptions.FirewallSwitch) { UseShellExecute = true, Verb = "runas" });
-            if (helper is not null) await helper.WaitForExitAsync();
+            await services.AllowFirewall(executable!);
         }
         catch (System.ComponentModel.Win32Exception)
         {
             cancelled = true;
         }
         // Trust the rules themselves rather than the helper's exit code.
-        FirewallState state = await Task.Run(() => FirewallAccess.Read(executable, CompanionHost.Port));
+        FirewallState state = await Task.Run(() => services.ReadFirewall(executable, CompanionHost.Port));
         if (quitting) return;
         form.SetFirewall(state);
         if (state is FirewallState.Allowed or FirewallState.PublicNetwork)
@@ -237,7 +255,7 @@ internal sealed class TrayApplication : ApplicationContext
     }
 
     /// <summary>Move the dashboard to the chosen adapter without a restart, then remember it. Empty means this PC only.</summary>
-    private async Task ApplyNetworkAsync(string name)
+    internal async Task ApplyNetworkAsync(string name)
     {
         if (quitting) return;
         System.Net.IPAddress[] next = LanSettings.Addresses(name);
@@ -251,7 +269,7 @@ internal sealed class TrayApplication : ApplicationContext
         string? failure = null;
         try
         {
-            failure = await runtime.RebindAsync(next);
+            failure = await services.Rebind(runtime, next);
             if (quitting) return;
             if (failure is null)
             {
@@ -280,7 +298,7 @@ internal sealed class TrayApplication : ApplicationContext
         }
     }
 
-    private void Tick()
+    internal void Tick()
     {
         if (quitting) return;
         CompanionStatus status = runtime.Status;
@@ -289,7 +307,7 @@ internal sealed class TrayApplication : ApplicationContext
         if (status.Telemetry == TelemetryState.Rejected && lastTelemetry != TelemetryState.Rejected)
         {
             balloonOffersPassphrase = true;
-            icon.ShowBalloonTip(10000, "MJCS Delvionics", "The game rejected the telemetry passphrase. Click to enter the current one.", ToolTipIcon.Warning);
+            ShowBalloonTip(10000, "MJCS Delvionics", "The game rejected the telemetry passphrase. Click to enter the current one.", ToolTipIcon.Warning);
         }
         lastTelemetry = status.Telemetry;
         // Hourly: renew a CA-issued certificate before it expires. New connections pick it up immediately.
@@ -305,11 +323,11 @@ internal sealed class TrayApplication : ApplicationContext
         if (++ticks % 5 == 0) form.RefreshDevices();
     }
 
-    private bool RenewCertificate()
+    internal bool RenewCertificate()
     {
         try
         {
-            if (!runtime.Session.Renew()) return false;
+            if (!services.RenewCertificate(runtime.Session)) return false;
             form.RefreshCertificate();
             return true;
         }
@@ -321,7 +339,7 @@ internal sealed class TrayApplication : ApplicationContext
     }
 
     /// <summary>Check on explicit request or after opt-in; failures never interrupt telemetry.</summary>
-    private async Task CheckUpdatesAsync(bool manual)
+    internal async Task CheckUpdatesAsync(bool manual)
     {
         if (quitting || checkingUpdates) return;
         checkingUpdates = true;
@@ -338,13 +356,13 @@ internal sealed class TrayApplication : ApplicationContext
             {
                 balloonOffersPassphrase = false;
                 balloonOffersUpdate = true;
-                icon.ShowBalloonTip(8000, "Delvionics update available", result.Message, ToolTipIcon.Info);
+                ShowBalloonTip(8000, "Delvionics update available", result.Message, ToolTipIcon.Info);
             }
         }
         finally { checkingUpdates = false; }
     }
 
-    private void SetAutomaticUpdates(bool enabled)
+    internal void SetAutomaticUpdates(bool enabled)
     {
         try
         {
@@ -359,15 +377,15 @@ internal sealed class TrayApplication : ApplicationContext
         if (enabled && updates.Automatic && !checkingUpdates) _ = CheckUpdatesAsync(false);
     }
 
-    private void OpenRelease()
+    internal void OpenRelease()
     {
         if (releaseLink is null) return;
-        try { Process.Start(new ProcessStartInfo(releaseLink.AbsoluteUri) { UseShellExecute = true }); }
+        try { services.OpenBrowser(releaseLink); }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
         { form.SetMessage("Could not open the browser. Visit the project's GitHub Releases page.", Theme.Warning); }
     }
 
-    private void ShowWindow()
+    internal void ShowWindow()
     {
         if (quitting) return;
         form.Show();
@@ -377,37 +395,36 @@ internal sealed class TrayApplication : ApplicationContext
         _ = RefreshFirewallAsync();
     }
 
-    private void ShowTrayHint()
+    internal void ShowTrayHint()
     {
         if (trayHintShown) return;
         trayHintShown = true;
         balloonOffersPassphrase = false;
-        icon.ShowBalloonTip(5000, "MJCS Delvionics is still running", "Phones stay connected. Right-click the tray icon to quit.", ToolTipIcon.Info);
+        ShowBalloonTip(5000, "MJCS Delvionics is still running", "Phones stay connected. Right-click the tray icon to quit.", ToolTipIcon.Info);
     }
 
     /// <summary>Toggle the per-user Run entry and re-read it so the UI shows the real registry state.</summary>
-    private void SetStartup(bool enable)
+    internal void SetStartup(bool enable)
     {
         try
         {
-            if (enable) startup.Enable(executable!);
-            else startup.Disable();
+            if (enable) services.EnableStartup(executable!);
+            else services.DisableStartup();
         }
         catch (Exception error) when (error is UnauthorizedAccessException or SecurityException or IOException or ArgumentException)
         {
-            MessageBox.Show(form.Visible ? form : null, "Windows did not allow the sign-in setting to change. " +
-                (error is ArgumentException ? error.Message : "Check your account permissions."), "MJCS Delvionics",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            services.ShowStartupError(form.Visible ? form : null, "Windows did not allow the sign-in setting to change. " +
+                (error is ArgumentException ? error.Message : "Check your account permissions."));
         }
         SyncStartup();
     }
 
-    private void SyncStartup()
+    internal void SyncStartup()
     {
         bool enabled;
         try
         {
-            enabled = startup.IsEnabled();
+            enabled = services.StartupEnabled();
         }
         catch (Exception error) when (error is SecurityException or UnauthorizedAccessException or IOException)
         {
@@ -416,14 +433,14 @@ internal sealed class TrayApplication : ApplicationContext
         bool available = StartupRegistration.CanRegister(executable);
         string note = !available && !enabled
             ? "Available when running the published MJCS.Delvionics.Companion.exe."
-            : enabled && available && !startup.PointsTo(executable!)
+            : enabled && available && !services.StartupPointsTo(executable!)
                 ? "The current entry starts a copy in another folder. Clear and re-check to use this copy."
                 : enabled ? "Starts hidden at sign-in. Clear to remove the entry." : "Off. Nothing is added to Windows startup.";
         form.SetStartup(enabled, available || enabled, note);
     }
 
     /// <summary>Stop the server and leave the message loop. Saved browsers persist. Temporary links end.</summary>
-    private async void Quit()
+    internal async void Quit()
     {
         if (quitting) return;
         quitting = true;

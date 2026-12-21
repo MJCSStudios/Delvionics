@@ -1,7 +1,8 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
 using Microsoft.AspNetCore.Builder;
+using MJCS.Delvionics.Companion.Devices;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
+using MJCS.Delvionics.Companion.Pairing;
 using MJCS.Delvionics.Companion.Tray;
 using System.Net;
 using System.Runtime.ExceptionServices;
@@ -13,6 +14,7 @@ namespace MJCS.Delvionics.Tests;
 
 /// <summary>The optional local CA: restricted, persisted with DPAPI, renewed, swappable live and never silently bypassed.</summary>
 [SupportedOSPlatform("windows")]
+[Collection(DesktopCollection.Name)]
 public sealed class AuthorityTests
 {
     private static readonly IPAddress Lan = IPAddress.Parse("192.168.1.17");

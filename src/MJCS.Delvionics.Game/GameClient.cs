@@ -1,6 +1,6 @@
-using MJCS.Delvionics.Core;
 using Grpc.Core;
 using Grpc.Net.Client;
+using MJCS.Delvionics.Core;
 using Sc.Game.Telemetry.V1;
 using System.Runtime.CompilerServices;
 
