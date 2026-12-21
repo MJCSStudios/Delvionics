@@ -3,15 +3,15 @@
 // Temporary credentials stay in memory. The browser manages persistent HttpOnly cookies.
 let paired = false;
 (() => {
-  const dialog = document.querySelector('dialog');
+  const dialog = document.querySelector<HTMLDialogElement>('dialog')!;
   let key = '';
   let remembered = false;
-  let sample = { connected: false, actions: [] };
+  let sample: DeckState = { connected: false, actions: [] };
   let pending = false;
   let generation = 0;
-  let timer;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function reset(message) {
+  function reset(message = '') {
     generation++;
     deckLayouts.reset();
     clearTimeout(timer);
@@ -26,7 +26,7 @@ let paired = false;
     if (message) toast(message);
   }
 
-  function request(path, body) {
+  function request(path: string, body?: unknown) {
     return fetch(path, {
       method: body ? 'POST' : 'GET',
       headers: { 'X-StarDeck': '1', ...(key ? {Authorization: 'Bearer ' + key} : {}), 'Content-Type': 'application/json' },
@@ -41,8 +41,8 @@ let paired = false;
   // Live updates arrive on one streaming response (Server-Sent Events format read with fetch, so the
   // Authorization and X-StarDeck headers still apply). The server pushes only changed samples, at most
   // ten per second, plus a heartbeat every 15 s. One stream per tab. Replies from an old pairing are ignored.
-  let stream = null;
-  let wake = null;
+  let stream: AbortController | null = null;
+  let wake: (() => void) | null = null;
   let backoff = 1000;
   const SILENCE = 25000;
   const offline = () => ({ connected: false, actions: [] });
@@ -53,8 +53,8 @@ let paired = false;
   }
 
   // Resolves after a delay, or early when the network returns or the page becomes visible.
-  function pause(ms) {
-    return new Promise((resolve) => {
+  function pause(ms: number) {
+    return new Promise<void>((resolve) => {
       const done = () => { clearTimeout(timer); wake = null; resolve(); };
       timer = setTimeout(done, ms);
       wake = done;
@@ -62,14 +62,14 @@ let paired = false;
   }
 
   // Starts the stream loop. Resolves true on the first sample or false if pairing is refused or unreachable.
-  function connect(id) {
-    let settle;
-    const first = new Promise((resolve) => (settle = resolve));
+  function connect(id: number) {
+    let settle: ((value: boolean) => void) | null = null;
+    const first = new Promise<boolean>((resolve) => (settle = resolve));
     run(id, (value) => { settle?.(value); settle = null; });
     return first;
   }
 
-  async function run(id, settle) {
+  async function run(id: number, settle: (value: boolean) => void) {
     while ((key || remembered) && id === generation) {
       if (document.hidden || navigator.onLine === false) {
         // Hidden tabs and offline devices hold no connection. Visibility and online events resume.
@@ -80,7 +80,7 @@ let paired = false;
       const controller = new AbortController();
       window.deckFlightTools?.connection('connecting');
       stream = controller;
-      let watchdog;
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
       const arm = () => { clearTimeout(watchdog); watchdog = setTimeout(() => controller.abort(), SILENCE); };
       try {
         arm();
@@ -162,7 +162,7 @@ let paired = false;
       /Windows/.test(ua) ? 'Windows browser' : 'Browser';
   }
 
-  async function remember(name) {
+  async function remember(name: string) {
     const response = await request('/remember', { name: name.trim() || deviceLabel() });
     if (!response.ok) throw Error();
     // Drop the shared temporary key so desktop revocation applies to this tab immediately.
@@ -170,10 +170,10 @@ let paired = false;
     remembered = true;
   }
 
-  async function pair(input, save = false, name = '') {
-    let token = input.trim().split('#').pop();
+  async function pair(input: string, save = false, name = '') {
+    let token = input.trim().split('#').pop()!;
     if (/^[0-9]{6}$/.test(token)) {
-      const submit = dialog.querySelector("form button");
+      const submit = dialog.querySelector<HTMLButtonElement>("form button")!;
       if (submit?.disabled) return;
       if (submit) submit.disabled = true;
       try {
@@ -206,13 +206,13 @@ let paired = false;
   }
 
   // Commands are never queued, repeated, or inferred from telemetry changes.
-  window.sendAction = async function (name) {
+  window.sendAction = async function (name: string) {
     if (deckLayouts.editing) return;
     if (navigator.onLine === false) {
       toast('No network. Actions are disabled.');
       return;
     }
-    if (pending || !paired || !sample.connected || !sample.actions.includes(name)) {
+    if (pending || !paired || !sample.connected || !(sample.actions || []).includes(name)) {
       toast('Action unavailable');
       return;
     }
@@ -236,26 +236,26 @@ let paired = false;
     dialog.innerHTML = `<div class="row"><h2>PC connection</h2><button class="push" id="done">Done</button></div>
             <p class="error" role="alert"></p><div id="connection"></div><section id="flightSettings"></section><section id="appSettings"></section>
             <p>Independent project. Neither endorsed nor supported by RSI or Cloud Imperium Games.</p>`;
-    window.delvionicsApp?.settings(dialog.querySelector('#appSettings'));
-    window.deckFlightTools?.settings(dialog.querySelector('#flightSettings'));
-    dialog.querySelector('#done').onclick = () => dialog.close();
-    dialog.querySelector('.error').textContent = typeof message === 'string' ? message : '';
-    const area = dialog.querySelector('#connection');
+    window.delvionicsApp?.settings(dialog.querySelector<HTMLElement>('#appSettings')!);
+    window.deckFlightTools?.settings(dialog.querySelector<HTMLElement>('#flightSettings')!);
+    dialog.querySelector<HTMLButtonElement>('#done')!.onclick = () => dialog.close();
+    dialog.querySelector<HTMLElement>('.error')!.textContent = typeof message === 'string' ? message : '';
+    const area = dialog.querySelector<HTMLElement>('#connection')!;
     if (paired) {
       area.innerHTML = '<p></p><div id="device"></div><button id="forget"></button>';
-      area.querySelector('p').textContent = sample.connected
+      area.querySelector<HTMLElement>('p')!.textContent = sample.connected
         ? 'Paired • Game connected'
         : 'Paired • Waiting for game telemetry';
-      const forget = area.querySelector('#forget');
+      const forget = area.querySelector<HTMLButtonElement>('#forget')!;
       forget.textContent = remembered ? 'Forget this device' : 'Disconnect';
       if (!remembered) {
-        const device = area.querySelector('#device');
+        const device = area.querySelector<HTMLElement>('#device')!;
         device.innerHTML = '<label for="label">Device name</label><input type="text" id="label" maxlength="40"><button>Remember this device</button>';
-        device.querySelector('input').value = deviceLabel();
-        device.querySelector('button').onclick = async (event) => {
-          event.target.disabled = true;
+        device.querySelector<HTMLInputElement>('input')!.value = deviceLabel();
+        device.querySelector<HTMLButtonElement>('button')!.onclick = async (event) => {
+          (event.currentTarget as HTMLButtonElement).disabled = true;
           try {
-            await remember(device.querySelector('input').value);
+            await remember(device.querySelector<HTMLInputElement>('input')!.value);
             dialog.close();
             if (await connect(generation)) toast('Device remembered');
           } catch {
@@ -263,7 +263,7 @@ let paired = false;
           }
         };
       } else {
-        area.querySelector('#device').textContent = 'Remembered for up to one year on this browser.' +
+        area.querySelector<HTMLElement>('#device')!.textContent = 'Remembered for up to one year on this browser.' +
           (window.deckLayouts?.hasSaved ? ' Forgetting deletes this layout from the PC. Export it first.' : '');
       }
       forget.onclick = async () => {
@@ -280,17 +280,17 @@ let paired = false;
         dialog.close();
         reset('Disconnected');
       };
-      if (sample.connected && sample.actions.length) {
+      if (sample.connected && sample.actions?.length) {
         area.insertAdjacentHTML(
           'beforeend',
           `<form><label for="actions">Game actions</label>
                     <input type="search" aria-label="Filter actions" placeholder="Filter by name">
                     <select id="actions"></select><button type="button">Send once</button></form>`,
         );
-        const select = area.querySelector('select');
-        const filter = area.querySelector('form input[type=search]');
-        const send = area.querySelector('form button');
-        const names = sample.actions;
+        const select = area.querySelector<HTMLSelectElement>('select')!;
+        const filter = area.querySelector<HTMLInputElement>('form input[type=search]')!;
+        const send = area.querySelector<HTMLButtonElement>('form button')!;
+        const names = sample.actions || [];
         filter.oninput = () => {
           select.replaceChildren(
             ...names
@@ -299,8 +299,8 @@ let paired = false;
           );
           send.disabled = !select.value;
         };
-        filter.oninput();
-        area.querySelector('form').onsubmit = (event) => event.preventDefault();
+        filter.oninput!(new InputEvent('input'));
+        area.querySelector<HTMLFormElement>('form')!.onsubmit = (event) => event.preventDefault();
         send.onclick = () => {
           dialog.close();
           sendAction(select.value);
@@ -313,13 +313,13 @@ let paired = false;
                 <label class="remember"><input type="checkbox" id="remember" checked>Remember this device</label>
                 <input id="label" type="text" maxlength="40" aria-label="Device name" placeholder="Device name">
                 <button>Pair this device</button></form>`;
-      const checkbox = area.querySelector('#remember');
-      const label = area.querySelector('#label');
+      const checkbox = area.querySelector<HTMLInputElement>('#remember')!;
+      const label = area.querySelector<HTMLInputElement>('#label')!;
       label.value = deviceLabel();
       checkbox.onchange = () => { label.hidden = !checkbox.checked; };
-      area.querySelector('form').onsubmit = (event) => {
+      area.querySelector<HTMLFormElement>('form')!.onsubmit = (event) => {
         event.preventDefault();
-        pair(area.querySelector('#pair').value, checkbox.checked, label.value);
+        pair(area.querySelector<HTMLInputElement>('#pair')!.value, checkbox.checked, label.value);
       };
     }
     window.deckAccessibility.openDialog(dialog);

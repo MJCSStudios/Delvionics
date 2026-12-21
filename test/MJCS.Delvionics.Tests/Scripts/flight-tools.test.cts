@@ -1,32 +1,39 @@
 'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+import assert = require('node:assert/strict');
+import fs = require('node:fs');
+import path = require('node:path');
+import vm = require('node:vm');
 
-module.exports = (test, web) => {
-  function harness(saved = {}, blocked = false) {
-    const elements = new Map();
+export = (test: TestRegister, web: string) => {
+  function harness(saved: unknown = {}, blocked = false) {
+    const elements = new Map<string, Element>();
     class Element {
-      constructor() { this.textContent = ''; this.children = []; this.dataset = {}; this.hidden = false; this.selectors = new Map(); }
-      replaceChildren(...children) { this.children = children; }
-      append(...children) { this.children.push(...children); }
-      add(child) { this.children.push(child); }
-      querySelector(selector) {
+      textContent = ''; children: Element[] = []; dataset: Record<string, string> = {}; hidden = false;
+      selectors = new Map<string, Element>(); value = ''; checked = false; disabled = false;
+      onclick: () => unknown = () => {}; onchange: () => unknown = () => {};
+      innerHTML = '';
+      replaceChildren(...children: Element[]) { this.children = children; }
+      append(...children: Element[]) { this.children.push(...children); }
+      add(child: Element) { this.children.push(child); }
+      querySelector(selector: string): Element {
         if (!this.selectors.has(selector)) this.selectors.set(selector, new Element());
-        return this.selectors.get(selector);
+        return this.selectors.get(selector)!;
       }
     }
     for (const id of ['telemetry-alerts', 'profile-suggestion', 'flight-notices']) elements.set(id, new Element());
-    const applied = [], events = {}, messages = [];
-    const window = {addEventListener() {}, toast: message => messages.push(message),
-      deckLayouts: {editing: false, applyProfile: async layout => applied.push(layout)}};
+    const applied: DeckLayout[] = [], events: Record<string, () => void> = {}, messages: string[] = [];
+    const window = {addEventListener() {}, toast: (message: string) => messages.push(message),
+      deckLayouts: {editing: false, applyProfile: async (layout: DeckLayout) => applied.push(layout)}} as unknown as {
+      addEventListener(): void; toast(message: string): void;
+      deckLayouts: {editing: boolean; applyProfile(layout: DeckLayout): Promise<unknown>};
+      deckFlightTools: Window['deckFlightTools']; deckConnection: Window['deckConnection']; AudioContext?: unknown;
+    };
     const context = vm.createContext({window, console, Date, Option: class {},
       navigator: {onLine: true}, localStorage: {
         getItem() { if (blocked) throw Error('blocked'); return JSON.stringify(saved); },
         setItem() { if (blocked) throw Error('blocked'); }
-      }, document: {hidden: false, getElementById: id => elements.get(id),
-        createElement: () => new Element(), addEventListener: (key, fn) => { events[key] = fn; }}
+      }, document: {hidden: false, getElementById: (id: string) => elements.get(id),
+        createElement: () => new Element(), addEventListener: (key: string, fn: () => void) => { events[key] = fn; }}
     });
     vm.runInContext(fs.readFileSync(path.join(web, 'flight-tools.js'), 'utf8'), context);
     return {tools: window.deckFlightTools, elements, applied, window, events, messages, container: new Element()};
@@ -34,7 +41,7 @@ module.exports = (test, web) => {
 
   test('alerts honor thresholds, hysteresis, missing telemetry and disconnect', () => {
     const h = harness({rules: {fuel: {enabled: true, threshold: 20}, oxygen: {enabled: false, threshold: 50}}});
-    const banner = h.elements.get('telemetry-alerts');
+    const banner = h.elements.get('telemetry-alerts')!;
     h.tools.update({connected: true, fuel: 20, oxygen: 1});
     assert.match(banner.textContent, /Hydrogen fuel 20%/);
     assert.doesNotMatch(banner.textContent, /Oxygen/);
@@ -49,18 +56,18 @@ module.exports = (test, web) => {
     h.tools.update({connected: true, fuel: 10});
     h.tools.update({connected: false, fuel: 10});
     assert.equal(banner.textContent, '');
-    assert.equal(h.elements.get('flight-notices').hidden, true);
+    assert.equal(h.elements.get('flight-notices')!.hidden, true);
   });
 
   test('invalid preferences and unavailable browser storage never prevent live updates', () => {
     for (const saved of [null, {rules: {fuel: {enabled: true, threshold: -10}}}]) {
       const h = harness(saved);
       h.tools.update({connected: true, fuel: 0});
-      assert.equal(h.elements.get('telemetry-alerts').textContent, '');
+      assert.equal(h.elements.get('telemetry-alerts')!.textContent, '');
     }
     const h = harness({}, true);
     h.tools.update({connected: true, fuel: 0});
-    assert.equal(h.elements.get('telemetry-alerts').textContent, '');
+    assert.equal(h.elements.get('telemetry-alerts')!.textContent, '');
   });
 
   test('ship and role matching suggests the most specific profile and requires an explicit switch', async () => {
@@ -70,7 +77,7 @@ module.exports = (test, web) => {
       {id: 'ship', name: '<b>My ship</b>', ship: 'Test vessel', role: 'Pilot', layout}
     ]});
     h.tools.update({connected: true, ship: 'TEST VESSEL', crewRole: 'Pilot', locomotion: 'Seated'});
-    const host = h.elements.get('profile-suggestion');
+    const host = h.elements.get('profile-suggestion')!;
     assert.equal(host.dataset.profile, 'ship');
     assert.match(host.children[0].textContent, /<b>My ship<\/b>/, 'labels remain text');
     assert.equal(h.applied.length, 0, 'telemetry never switches a layout automatically');
@@ -81,7 +88,7 @@ module.exports = (test, web) => {
 
   test('dismissals last for the current context and on-foot rules use locomotion', () => {
     const h = harness({profiles: [{id: 'foot', name: 'Walking', ship: '', role: 'On foot', layout: {}}]});
-    const host = h.elements.get('profile-suggestion');
+    const host = h.elements.get('profile-suggestion')!;
     h.tools.update({connected: true, locomotion: 'On foot'});
     assert.equal(host.dataset.profile, 'foot');
     host.children[2].onclick();
@@ -96,10 +103,10 @@ module.exports = (test, web) => {
 
   test('failed and concurrent profile switches keep the suggestion available', async () => {
     const h = harness({profiles: [{id: 'p', name: 'Pilot', ship: '', role: 'Pilot', layout: {}}]});
-    let fail;
+    let fail!: (reason: Error) => void;
     h.window.deckLayouts.applyProfile = () => new Promise((resolve, reject) => { fail = reject; });
     h.tools.update({connected: true, crewRole: 'Pilot'});
-    const host = h.elements.get('profile-suggestion');
+    const host = h.elements.get('profile-suggestion')!;
     const pending = host.children[1].onclick();
     await host.children[1].onclick();
     fail(Error('Another tab changed the layout'));
@@ -111,7 +118,7 @@ module.exports = (test, web) => {
   test('external layout changes clear the applied profile and restore its suggestion', async () => {
     const h = harness({profiles: [{id: 'p', name: 'Pilot', ship: '', role: 'Pilot', layout: {}}]});
     h.tools.update({connected: true, crewRole: 'Pilot'});
-    const host = h.elements.get('profile-suggestion');
+    const host = h.elements.get('profile-suggestion')!;
     await host.children[1].onclick();
     assert.equal(host.dataset.profile, '');
     h.tools.layoutChanged();
@@ -133,7 +140,7 @@ module.exports = (test, web) => {
       createOscillator() { beeps++; return {frequency: {}, connect: () => ({connect() {}}), start() {}, stop() {}}; }
       createGain() { return {gain: {setValueAtTime() {}, exponentialRampToValueAtTime() {}}}; }
     };
-    h.tools.settings(h.container);
+    h.tools.settings(h.container as unknown as HTMLElement);
     const mute = h.container.querySelector('#alert-mute');
     mute.checked = true;
     mute.onchange();
@@ -151,11 +158,11 @@ module.exports = (test, web) => {
   test('late diagnostics cannot restore status invalidated by telemetry or transport changes', async () => {
     for (const change of ['telemetry', 'transport']) {
       const h = harness();
-      let complete;
-      h.window.deckConnection = {diagnostics: () => new Promise(resolve => { complete = resolve; })};
+      let complete!: (value: ConnectionDiagnosis) => void;
+      h.window.deckConnection = {diagnostics: () => new Promise<ConnectionDiagnosis>(resolve => { complete = resolve; })};
       h.tools.update({connected: true});
       h.tools.connection('live');
-      h.tools.settings(h.container);
+      h.tools.settings(h.container as unknown as HTMLElement);
       if (change === 'telemetry') h.tools.update({connected: false});
       else { h.tools.connection('reconnecting'); h.tools.connection('live'); }
       complete({telemetry: 'connected', availableActions: 99});

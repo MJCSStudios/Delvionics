@@ -1,8 +1,9 @@
+import type { Page } from 'playwright-core';
 'use strict';
-const assert = require('node:assert/strict');
+import assert = require('node:assert/strict');
 
 // Real DOM, keyboard and media checks against the isolated synthetic game fixture.
-module.exports = async function accessibility(page) {
+export = async function accessibility(page: Page) {
   const settings = page.locator('#settings');
   await settings.focus();
   await page.keyboard.press('Enter');
@@ -30,7 +31,7 @@ module.exports = async function accessibility(page) {
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#accessibility-status').textContent(), before, 'steady telemetry must not repeat announcements');
   await page.evaluate(() => window.deckAccessibility.connection('No network'));
-  await page.waitForFunction(() => document.getElementById('accessibility-status').textContent.includes('No network'));
+  await page.waitForFunction(() => document.getElementById('accessibility-status')!.textContent!.includes('No network'));
   await page.evaluate(() => window.deckAccessibility.connection('Live'));
 
   await page.emulateMedia({forcedColors:'active', reducedMotion:'reduce'});
@@ -38,7 +39,7 @@ module.exports = async function accessibility(page) {
   await settings.focus();
   assert.ok(await settings.evaluate(el => getComputedStyle(el).outlineStyle !== 'none'));
   await page.emulateMedia({forcedColors:'none', reducedMotion:'no-preference'});
-  const original = page.viewportSize();
+  const original = page.viewportSize()!;
   await page.setViewportSize({width:320,height:844});
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'large text must not introduce horizontal page scrolling');

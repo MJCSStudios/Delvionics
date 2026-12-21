@@ -1,13 +1,13 @@
 'use strict';
 // Runs only against the ephemeral in-process HTTPS test fixture, never the real game.
-const { chromium } = require('playwright-core');
-const assert = require('node:assert/strict');
+import { chromium, type Page, type Request as BrowserRequest } from 'playwright-core';
+import assert = require('node:assert/strict');
 
 // Manifest, shell cache, offline behaviour and the keep-awake preference on a paired phone-sized page.
-async function installable(page) {
+async function installable(page: Page) {
   // Live updates use one held-open /events response, not repeated /state polling.
-  const hits = [];
-  const count = (request) => hits.push(new URL(request.url()).pathname);
+  const hits: string[] = [];
+  const count = (request: BrowserRequest) => hits.push(new URL(request.url()).pathname);
   page.on('request', count);
   await page.waitForTimeout(2000);
   page.off('request', count);
@@ -45,7 +45,7 @@ async function installable(page) {
 
   await page.click('#settings');
   await page.check('#keepAwake');
-  await page.waitForFunction(() => document.getElementById('wakeStatus')?.textContent.length > 0 && window.delvionicsApp.wakeState !== 'off');
+  await page.waitForFunction(() => (document.getElementById('wakeStatus')?.textContent?.length || 0) > 0 && window.delvionicsApp.wakeState !== 'off');
   assert.equal(await page.evaluate(() => localStorage.getItem('stardeck.keepAwake')), '1');
   const state = await page.evaluate(() => window.delvionicsApp.wakeState);
   assert.ok(['active', 'denied', 'error', 'unsupported'].includes(state), state);
@@ -56,27 +56,27 @@ async function installable(page) {
   assert.equal(await page.isChecked('#keepAwake'), true);
   await page.uncheck('#keepAwake');
   assert.equal(await page.evaluate(() => localStorage.getItem('stardeck.keepAwake')), '0');
-  assert.ok((await page.textContent('#installStatus')).length > 0);
+  assert.ok(((await page.textContent('#installStatus'))!).length > 0);
   await page.keyboard.press('Escape');
   await customTab(page);
 }
 
 // An accepted action shows no message. Wait for the request to finish, then check the status line stayed empty.
-async function pressSilently(page, selector) {
+async function pressSilently(page: Page, selector: string) {
   // Let any earlier notice (such as "Button added") clear first.
-  await page.waitForFunction(() => !document.querySelector('output').textContent, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('output')!.textContent, null, { timeout: 5000 });
   const done = page.waitForResponse((response) => new URL(response.url()).pathname === '/action');
   await page.click(selector);
   const response = await done;
   assert.equal((await response.json()).success, true);
   await page.waitForTimeout(100);
-  assert.equal(await page.textContent('output'), '', 'accepted actions must not show a message');
+  assert.equal((await page.textContent('output'))!, '', 'accepted actions must not show a message');
 }
 
 // Custom tab: choose from the game's own list, keep labels as text, tap once, persist, then remove.
-async function customTab(page) {
+async function customTab(page: Page) {
   await page.locator('nav button').nth(5).click();
-  assert.ok((await page.textContent('#customHint')).includes('No custom buttons'));
+  assert.ok(((await page.textContent('#customHint'))!).includes('No custom buttons'));
   await page.click('#customAdd');
   await page.fill('#customFilter', 'lights');
   assert.equal(await page.inputValue('#customAction'), 'v_lights');
@@ -87,7 +87,7 @@ async function customTab(page) {
   const tile = 'main .custom [data-action="v_lights"]';
   await page.waitForSelector(tile + ':enabled');
   assert.equal(await page.locator('main img').count(), 0, 'labels must never become markup');
-  assert.ok((await page.textContent(tile)).includes('<img src=x'));
+  assert.ok(((await page.textContent(tile))!).includes('<img src=x'));
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
   await pressSilently(page, tile);
 
@@ -96,7 +96,7 @@ async function customTab(page) {
   await page.locator('nav button').nth(5).click();
   await page.waitForSelector(tile + ':enabled');
   await page.click('#customEdit');
-  assert.equal(await page.textContent('main .custom-list .custom-action'), 'v_lights');
+  assert.equal((await page.textContent('main .custom-list .custom-action'))!, 'v_lights');
   assert.equal(await page.locator('main .custom-list [data-action]').count(), 0, 'edit mode never sends actions');
   await page.click('main .custom-list [data-remove]');
   await page.click('#customDone');
@@ -106,10 +106,10 @@ async function customTab(page) {
 }
 
 // Profile application and alert preferences survive a reload without triggering any game action.
-async function flightTools(page) {
+async function flightTools(page: Page) {
   await page.click('#settings');
   await page.click('#diagnostics-refresh');
-  await page.waitForFunction(() => document.querySelector('#connection-diagnostics').textContent.includes('1 actions available'));
+  await page.waitForFunction(() => document.querySelector('#connection-diagnostics')!.textContent!.includes('1 actions available'));
   await page.check('#alert-fuel');
   await page.fill('#threshold-fuel', '25');
   await page.locator('#alert-form button').click();
@@ -120,36 +120,36 @@ async function flightTools(page) {
   await page.locator('#profile-form button[type="submit"], #profile-form button:not([type])').click();
   assert.equal(await page.locator('#profile-list b').count(), 0);
   await page.click('#done');
-  await page.waitForFunction(() => document.querySelector('#telemetry-alerts').textContent.includes('Hydrogen fuel 21%'));
+  await page.waitForFunction(() => document.querySelector('#telemetry-alerts')!.textContent!.includes('Hydrogen fuel 21%'));
   await page.locator('#profile-suggestion').getByRole('button', {name:'Switch profile', exact:true}).click();
   await page.waitForSelector('body.saved-layout');
   await page.click('#settings');
-  assert.match(await page.textContent('#profile-list'), /\(applied\)/);
+  assert.match((await page.textContent('#profile-list'))!, /\(applied\)/);
   await page.click('#done');
   await page.click('#layout-edit');
   assert.equal(await page.locator('#profile-suggestion button').count(), 0);
   await page.click('#ed-save');
   await page.waitForFunction(() => !window.deckLayouts.editing);
   await page.click('#settings');
-  assert.doesNotMatch(await page.textContent('#profile-list'), /\(applied\)/, 'editor saves invalidate the applied profile');
+  assert.doesNotMatch((await page.textContent('#profile-list'))!, /\(applied\)/, 'editor saves invalidate the applied profile');
   await page.click('#done');
   await page.reload();
   await page.waitForSelector('.dw-action[title="v_lights"]:enabled');
-  assert.match(await page.textContent('#telemetry-alerts'), /Hydrogen fuel 21%/);
+  assert.match((await page.textContent('#telemetry-alerts'))!, /Hydrogen fuel 21%/);
   await page.click('#settings');
-  assert.match(await page.textContent('#profile-list'), /<b>Pilot dashboard<\/b>/);
+  assert.match((await page.textContent('#profile-list'))!, /<b>Pilot dashboard<\/b>/);
   await page.locator('#profile-list').getByRole('button', {name:'Delete', exact:true}).click();
   await page.uncheck('#alert-fuel');
   await page.locator('#alert-form button').click();
   await page.click('#done');
-  assert.equal(await page.textContent('#telemetry-alerts'), '');
+  assert.equal((await page.textContent('#telemetry-alerts'))!, '');
 }
 
 // All changes remain in the draft until Save, including file imports.
-async function layoutEditor(page, width) {
-  const post = [];
+async function layoutEditor(page: Page, width: number) {
+  const post: string[] = [];
   page.on('request', r => { if (r.method() === 'POST') post.push(new URL(r.url()).pathname); });
-  const shot = async name => {
+  const shot = async (name: string) => {
     if (process.env.DELVIONICS_SHOTS) await page.screenshot({
       path:require('node:path').join(process.env.DELVIONICS_SHOTS, name+'-'+width+'.png') });
   };
@@ -158,12 +158,12 @@ async function layoutEditor(page, width) {
   await page.waitForSelector('.ed-grid [data-pos="0"]');
   await shot('layout-editor');
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  const tile = i => page.locator('.ed-grid [data-pos="'+i+'"]');
-  assert.match(await tile(0).textContent(), /Speed/);
+  const tile = (i: number) => page.locator('.ed-grid [data-pos="'+i+'"]');
+  assert.match((await tile(0).textContent())!, /Speed/);
   await tile(0).dragTo(tile(2));
-  assert.match(await tile(2).textContent(), /Speed/);
+  assert.match((await tile(2).textContent())!, /Speed/);
   await page.click('#ed-undo');
-  assert.match(await tile(0).textContent(), /Speed/);
+  assert.match((await tile(0).textContent())!, /Speed/);
   await page.click('#ed-screens');
   await page.getByText('+ New screen',{exact:true}).click();
   await page.selectOption('dialog select', {label:'Starter · Landing'});
@@ -173,16 +173,16 @@ async function layoutEditor(page, width) {
   await page.fill('#ed-search','v_lights');
   await page.locator('.ed-items button').first().click();
   await page.fill('#ed-label','Taxi lights');
-  await page.getByText('2 × 1',{exact:true}).click();
-  assert.equal(await page.getByText('2 × 1',{exact:true}).getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.getByText('2 × 1',{exact:true}).evaluate(el => el === document.activeElement), true);
+  await page.getByText('2 wide',{exact:true}).click();
+  assert.equal(await page.getByText('2 wide',{exact:true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByText('2 wide',{exact:true}).evaluate(el => el === document.activeElement), true);
   const swatches = page.locator('.ed-panel button[aria-label="Teal"]');
   assert.equal(await swatches.getAttribute('aria-pressed'), 'true');
   const icon = page.locator('.ed-picker button').first();
   assert.ok(await icon.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44));
   if (width === 390) {
     assert.equal(await page.locator('.ed-panel').getAttribute('role'), 'dialog');
-    assert.equal(await page.locator('header').evaluate(el => el.inert), true);
+    assert.equal(await page.locator('header').evaluate(el => (el as HTMLElement).inert), true);
     await page.locator('.ed-panel button').last().focus();
     await page.keyboard.press('Tab');
     assert.equal(await page.locator('.ed-panel button').first().evaluate(el => el === document.activeElement), true);
@@ -197,10 +197,10 @@ async function layoutEditor(page, width) {
   assert.equal(layout.pages.at(-1).tiles.at(-1).label,'Taxi lights');
   assert.equal(layout.pages.at(-1).tiles.at(-1).width,2);
   assert.equal(bytes.includes('PrivatePilot'),false);
-  const load = obj => page.setInputFiles('#ed-import', {
+  const load = (obj: unknown) => page.setInputFiles('#ed-import', {
     name:'test.json', mimeType:'application/json', buffer: Buffer.from(JSON.stringify(obj)) });
   await load({version:1,pages:[]});
-  await page.waitForFunction(()=>document.querySelector('dialog .ed-note')?.textContent.length>0);
+  await page.waitForFunction(()=>(document.querySelector('dialog .ed-note')?.textContent?.length || 0)>0);
   layout.pages.at(-1).name='Docking';
   await load(layout);
   await page.locator('dialog button.primary').click();
@@ -212,7 +212,7 @@ async function layoutEditor(page, width) {
   await page.waitForSelector('.dw-grid');
   await page.locator('nav button').nth(6).click();
   await page.waitForSelector('.dw-grid .dw-action:enabled');
-  assert.match(await page.locator('.dw-grid').textContent(), /Taxi lights/);
+  assert.match((await page.locator('.dw-grid').textContent())!, /Taxi lights/);
   await shot('layout-saved');
   // Simulate a phone home-indicator inset at both responsive widths.
   await page.evaluate(() => document.body.style.setProperty('--safe-bottom', '34px'));
@@ -222,13 +222,13 @@ async function layoutEditor(page, width) {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   assert.ok(await page.evaluate(() => {
     const tiles = [...document.querySelectorAll('.dw-grid > *')];
-    return Math.max(...tiles.map(tile => tile.getBoundingClientRect().bottom)) <= document.querySelector('nav').getBoundingClientRect().top;
+    return Math.max(...tiles.map(tile => tile.getBoundingClientRect().bottom)) <= document.querySelector('nav')!.getBoundingClientRect().top;
   }), 'last saved-layout tile must scroll clear of navigation with a safe-area inset');
   await page.evaluate(() => document.body.style.removeProperty('--safe-bottom'));
   await page.click('#layout-edit');
   await page.click('#ed-cancel');
   assert.deepEqual(post,['/layout']);
-  assert.equal(await page.textContent('main h1'),'Docking');
+  assert.equal((await page.textContent('main h1'))!,'Docking');
 }
 
 (async () => {
@@ -241,16 +241,16 @@ async function layoutEditor(page, width) {
       [1280, 800],
     ]) {
       const page = await browser.newPage({ viewport: { width, height }, ignoreHTTPSErrors: true });
-      const errors = [];
+      const errors: string[] = [];
       page.setDefaultTimeout(4000);
       page.on('pageerror', (error) => errors.push(error.message));
       if (width === 390) {
-        await page.goto(new URL(process.env.TEST_URL).origin);
-        await page.fill("#pair", process.env.TEST_PIN);
+        await page.goto(new URL(process.env.TEST_URL!).origin);
+        await page.fill("#pair", process.env.TEST_PIN!);
         await page.uncheck("#remember");
         await page.click("dialog form button");
       } else {
-        await page.goto(process.env.TEST_URL);
+        await page.goto(process.env.TEST_URL!);
       }
       await page.waitForSelector('[data-action="v_lights"]:enabled');
       if (width === 390) {
@@ -276,9 +276,9 @@ async function layoutEditor(page, width) {
       assert.equal(await page.locator('.hud canvas, .hud svg').count(), 0);
       assert.deepEqual(await page.locator('.hud small').allTextContents(),
         ['Speed', 'Heading', 'Altitude', 'Radar alt', 'Vertical spd', 'Atmosphere']);
-      assert.equal(await page.textContent('#speed'), '248 m/s');
-      assert.equal(await page.textContent('#heading'), '330°');
-      assert.equal(await page.textContent('#altitude'), (8014).toLocaleString() + ' m');
+      assert.equal((await page.textContent('#speed'))!, '248 m/s');
+      assert.equal((await page.textContent('#heading'))!, '330°');
+      assert.equal((await page.textContent('#altitude'))!, (8014).toLocaleString() + ' m');
       await page.click('.hud');
       await page.waitForSelector('dialog[open] #detail-heading');
       await page.keyboard.press('Escape');
@@ -293,29 +293,29 @@ async function layoutEditor(page, width) {
         await page.locator('nav button').nth(i).click();
         assert.equal(await page.locator('main img').count(), 0);
       }
-      assert.equal(await page.textContent('#pilot'), 'PrivatePilot');
+      assert.equal((await page.textContent('#pilot'))!, 'PrivatePilot');
       // Player tab: wallet, vitals with thresholds and surroundings, all as plain text.
-      assert.equal((await page.textContent('nav button:nth-child(5)')).trim(), 'Player');
-      assert.ok((await page.textContent('#uec')).replace(/[^0-9]/g, '') === '1234567');
-      assert.equal(await page.textContent('#situation'), 'Seated • Pilot seat');
-      assert.equal(await page.textContent('#jurisdiction'), '<b>Hurston</b>');
-      assert.equal(await page.textContent('.meter[data-vital="0"] b'), 'LOW 22%');
-      assert.equal(await page.textContent('.meter[data-vital="3"] b'), 'CRIT 10%');
-      assert.equal(await page.textContent('#breathable'), 'Helmet needed');
+      assert.equal((await page.textContent('nav button:nth-child(5)'))!.trim(), 'Player');
+      assert.ok(((await page.textContent('#uec'))!).replace(/[^0-9]/g, '') === '1234567');
+      assert.equal((await page.textContent('#situation'))!, 'Seated • Pilot seat');
+      assert.equal((await page.textContent('#jurisdiction'))!, '<b>Hurston</b>');
+      assert.equal((await page.textContent('.meter[data-vital="0"] b'))!, 'LOW 22%');
+      assert.equal((await page.textContent('.meter[data-vital="3"] b'))!, 'CRIT 10%');
+      assert.equal((await page.textContent('#breathable'))!, 'Helmet needed');
       assert.ok(await page.locator('#breathable.alert').count());
-      assert.equal(await page.textContent('#pressure'), '0 atm');
-      assert.equal(await page.textContent('#intoxication'), 'Sober');
+      assert.equal((await page.textContent('#pressure'))!, '0 atm');
+      assert.equal((await page.textContent('#intoxication'))!, 'Sober');
       assert.equal(await page.locator('main b b').count(), 0, 'game text must not become markup');
       // Systems tab power card: on/off per group, subsystem lamps and the fault summary.
       await page.locator('nav button').nth(1).click();
-      assert.equal(await page.textContent('#powerEngines b'), 'On');
-      assert.equal(await page.textContent('#powerWeapons b'), 'Off');
-      assert.equal(await page.textContent('#powerSensors b'), '—');
+      assert.equal((await page.textContent('#powerEngines b'))!, 'On');
+      assert.equal((await page.textContent('#powerWeapons b'))!, 'Off');
+      assert.equal((await page.textContent('#powerSensors b'))!, '—');
       assert.ok(await page.locator('#powerEngines.on').count());
       assert.ok(await page.locator('#shieldsLamp.major').count());
       assert.ok(await page.locator('#weaponsLamp.off').count());
-      assert.equal(await page.textContent('#radarLamp'), 'RADR ?');
-      assert.equal(await page.textContent('#powerHint'), 'Faults: SHLD major');
+      assert.equal((await page.textContent('#radarLamp'))!, 'RADR ?');
+      assert.equal((await page.textContent('#powerHint'))!, 'Faults: SHLD major');
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
       await page.click('#settings');
       await page.fill('input[type=search]', 'lights');
@@ -328,7 +328,7 @@ async function layoutEditor(page, width) {
       await page.waitForSelector("dialog", {state:"hidden"});
       await page.reload();
       await page.waitForSelector("#pair");
-      assert.ok(!(await page.textContent('main')).includes('PrivatePilot'));
+      assert.ok(!((await page.textContent('main'))!).includes('PrivatePilot'));
       assert.deepEqual(errors, []);
       await page.close();
     }

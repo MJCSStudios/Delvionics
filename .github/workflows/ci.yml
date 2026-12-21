@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
+          cache: npm
+      # The companion build restores the lock file and transpiles before embedding web assets.
       - name: Verify versioned locked restores
         shell: pwsh
         run: test/ReleaseRestore.Tests.ps1
