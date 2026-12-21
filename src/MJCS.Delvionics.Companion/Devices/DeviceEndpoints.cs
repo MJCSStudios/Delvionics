@@ -9,6 +9,10 @@ internal static class DeviceEndpoints
     /// <summary>Name of the remembered-device cookie.</summary>
     internal const string Cookie = "__Host-MJCS.Delvionics";
 
+    /// <summary>Read the remembered credential with current-cookie precedence, including when that value is invalid.</summary>
+    internal static string? Credential(HttpContext context) =>
+        context.Request.Cookies[Cookie] ?? context.Request.Cookies[LegacyBranding.DeviceCookie];
+
     private static CookieOptions Options() => new()
     {
         Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/",
@@ -19,7 +23,7 @@ internal static class DeviceEndpoints
     internal static bool Authorize(HttpContext context, DeviceStore devices)
     {
         if (context.Request.Headers["X-Delvionics"] != "1" && context.Request.Headers[LegacyBranding.RequestHeader] != "1") return false;
-        DeviceInfo? device = devices.Find(context.Request.Cookies[Cookie] ?? context.Request.Cookies[LegacyBranding.DeviceCookie]);
+        DeviceInfo? device = devices.Find(Credential(context));
         if (device is null) return false;
         context.Items[Cookie] = device.Id;
         return true;
@@ -34,7 +38,7 @@ internal static class DeviceEndpoints
                 return Results.Unauthorized();
             try
             {
-                string secret = devices.Register(input.Name ?? "Browser", context.Request.Cookies[Cookie] ?? context.Request.Cookies[LegacyBranding.DeviceCookie]);
+                string secret = devices.Register(input.Name ?? "Browser", Credential(context));
                 context.Response.Cookies.Append(Cookie, secret, Options());
                 return Results.NoContent();
             }

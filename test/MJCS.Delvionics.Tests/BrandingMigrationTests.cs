@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Product renaming preserves stored credentials, certificate fingerprints and older clients.</summary>
+[Collection(DesktopCollection.Name)]
 public sealed class BrandingMigrationTests
 {
     /// <summary>Move the complete old directory and preserve both device credentials and the protected TLS/CA identity.</summary>

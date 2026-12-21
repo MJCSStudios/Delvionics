@@ -13,6 +13,7 @@ using System.Windows.Forms;
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Exercise the real tray coordinator with isolated shell, profile, game and HTTP boundaries.</summary>
+[Collection(DesktopCollection.Name)]
 public sealed class TrayApplicationTests
 {
     /// <summary>A configured passphrase wins without reading the profile; activation and quit use the real instance signals.</summary>
