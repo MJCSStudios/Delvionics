@@ -1,23 +1,23 @@
 'use strict';
 // Only the layout schema crosses the export boundary. Never include credentials, device IDs,
 // live readings or revision numbers in a file meant for another device.
-(() => {
-    const $ = (selector) => document.querySelector(selector);
+function createLayouts() {
+    const $ = <S extends string>(selector: S) => document.querySelector(selector) as DeckElement<S>;
     const widgets = window.deckWidgets;
     const editor = window.deckEditor;
-    let ui,
-        catalog,
-        current = null,
+    let ui: LayoutUi,
+        catalog: Set<string>,
+        current: DeckLayout | null = null,
         revision = 0,
         index = 0;
     let editing = false,
         switching = false,
         ready = false,
         generation = 0,
-        mounted = [];
+        mounted: { button: HTMLButtonElement; tile: DeckTile }[] = [];
     const editButton = $('#layout-edit');
 
-    function requireFields(value, keys, where) {
+    function requireFields(value: unknown, keys: string[], where: string): asserts value is Record<string, unknown> {
         if (
             !value ||
             typeof value !== 'object' ||
@@ -28,7 +28,7 @@
             throw Error('Unexpected fields in ' + where + '. Choose a Delvionics layout file.');
     }
 
-    function name(value, length) {
+    function name(value: unknown, length: number): value is string {
         return (
             typeof value === 'string' &&
             value.trim().length > 0 &&
@@ -37,7 +37,7 @@
         );
     }
 
-    function validate(layout) {
+    function validate(layout: unknown): DeckLayout {
         requireFields(layout, ['version', 'pages'], 'layout');
         if (layout.version !== 1) throw Error('Unsupported layout version. Expected version 1.');
         if (!Array.isArray(layout.pages) || !layout.pages.length || layout.pages.length > 10)
@@ -45,7 +45,7 @@
         layout.pages.forEach((page, i) => {
             const where = 'screen ' + (i + 1);
             requireFields(page, ['name', 'icon', 'tiles'], where);
-            if (!name(page.name, 20) || !ui.icons.includes(page.icon))
+            if (!name(page.name, 20) || typeof page.icon !== 'string' || !ui.icons.includes(page.icon))
                 throw Error('Check the name and icon on ' + where + '.');
             if (!Array.isArray(page.tiles) || page.tiles.length > 48)
                 throw Error('Each screen can contain up to 48 tiles.');
@@ -54,13 +54,20 @@
                 requireFields(tile, ['kind', 'key', 'label', 'icon', 'width', 'color'], pos);
                 if (
                     !name(tile.label, 32) ||
+                    typeof tile.icon !== 'string' ||
                     !ui.icons.includes(tile.icon) ||
+                    typeof tile.width !== 'number' ||
                     ![1, 2, 3].includes(tile.width) ||
+                    typeof tile.color !== 'number' ||
                     ![0, 1, 2, 3, 4].includes(tile.color)
                 )
                     throw Error('Invalid tile settings on ' + pos + '.');
                 if (tile.kind === 'widget') {
-                    if (!catalog.has(tile.key) || (tile.key === 'status' && tile.width !== 3))
+                    if (
+                        typeof tile.key !== 'string' ||
+                        !catalog.has(tile.key) ||
+                        (tile.key === 'status' && tile.width !== 3)
+                    )
                         throw Error('Unsupported widget on ' + pos + '.');
                 } else if (
                     tile.kind !== 'action' ||
@@ -71,12 +78,12 @@
                 }
             });
         });
-        return layout;
+        return layout as unknown as DeckLayout;
     }
 
-    async function importFile(file) {
+    async function importFile(file: File | undefined) {
         if (!file || file.size > 262144) throw Error('Choose a layout JSON file up to 256 KiB.');
-        let input;
+        let input: unknown;
         try {
             input = JSON.parse(await file.text());
         } catch {
@@ -85,7 +92,7 @@
         return validate(input);
     }
 
-    function exportFile(layout) {
+    function exportFile(layout: DeckLayout) {
         const blob = new Blob([JSON.stringify(validate(layout))], { type: 'application/json' });
         if (blob.size > 262144) throw Error('This layout exceeds the file size limit.');
         const link = document.createElement('a');
@@ -97,7 +104,7 @@
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     }
 
-    async function request(body) {
+    async function request(body?: { revision: number; layout: DeckLayout }) {
         return fetch('/layout', {
             method: body ? 'POST' : 'GET',
             credentials: 'same-origin',
@@ -110,7 +117,7 @@
         });
     }
 
-    function setLayout(data) {
+    function setLayout(data: LayoutResponse) {
         if (!Number.isSafeInteger(data.revision) || data.revision < 0) throw Error('Unexpected layout revision.');
         current = data.layout === null ? null : validate(data.layout);
         revision = data.revision;
@@ -119,7 +126,7 @@
     }
 
     // Load after the stream authenticates. Never overwrite a draft on tab resume.
-    async function load(remembered) {
+    async function load(remembered: boolean) {
         if (editing) return;
         editButton.hidden = false;
         if (!remembered) return;
@@ -166,7 +173,7 @@
         window.deckFlightTools?.layoutChanged();
     }
 
-    async function save(layout, active) {
+    async function save(layout: DeckLayout, active: number) {
         if (!editing || !ready || !paired) throw Error('Reconnect to the companion before saving.');
         const id = generation;
         const payload = { revision, layout: validate(layout) };
@@ -184,7 +191,7 @@
         const data = await response.json();
         if (id !== generation || !editing) return;
         setLayout(data);
-        index = Math.min(active, current.pages.length - 1);
+        index = Math.min(active, current!.pages.length - 1);
         exit();
         ui.toast('Layout saved on the PC');
     }
@@ -218,7 +225,7 @@
     }
 
     // Profiles use the same revision check as the editor; a switch never overwrites another tab's work.
-    async function applyProfile(layout) {
+    async function applyProfile(layout: DeckLayout) {
         if (editing || switching || !ready || !paired || !ui.remembered())
             throw Error('Connect and remember this browser, then finish editing before switching profiles.');
         const id = generation;
@@ -288,7 +295,7 @@
         return true;
     }
 
-    function refresh(snapshot) {
+    function refresh(snapshot: DeckState) {
         if (editing) editor.refresh(snapshot);
         else if (current) {
             for (const { button, tile } of mounted) widgets.update(button, tile, snapshot, false);
@@ -296,7 +303,7 @@
         return true;
     }
 
-    function init(api) {
+    function init(api: LayoutUi) {
         ui = api;
         catalog = new Set(
             widgets
@@ -307,7 +314,7 @@
         editButton.onclick = start;
     }
 
-    window.deckLayouts = {
+    return {
         init,
         load,
         reset,
@@ -315,7 +322,7 @@
         refresh,
         validate,
         applyProfile,
-        capture: () => structuredClone(current || widgets.defaults()),
+        capture: (): DeckLayout => structuredClone(current || widgets.defaults()),
         get hasSaved() {
             return !!current;
         },
@@ -323,4 +330,5 @@
             return editing;
         },
     };
-})();
+}
+window.deckLayouts = createLayouts();

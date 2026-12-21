@@ -2,8 +2,8 @@
 (() => {
     'use strict';
 
-    const $ = (s) => document.querySelector(s),
-        paths = {
+    const $ = <S extends string>(s: S) => document.querySelector(s) as DeckElement<S>,
+        paths: Record<string, string> = {
             flight: 'M12 2 22 21 12 16 2 21Z M12 10V16',
             system: 'M12 2 21 6V12Q20 19 12 22Q4 19 3 12V6Z',
             map: 'M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21Z M9 3V18M15 6V21',
@@ -39,7 +39,7 @@
             pill: 'M10.5 3.5A5 5 0 0 1 17.5 10.5L10.5 17.5A5 5 0 0 1 3.5 10.5ZM7 7 14 14',
             bolt: 'M13 2 4 14H11L10 22 20 9H13Z',
         };
-    const icon = (k) =>
+    const icon = (k: string) =>
         `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 
     const pages = ['Flight', 'Systems', 'Navigation', 'Mission', 'Player', 'Custom'];
@@ -47,44 +47,44 @@
     const CUSTOM = 5;
     const custom = () => window.delvionicsCustom;
     let editing = false;
-    const meters = [
+    const meters: Meter[] = [
         ['Shields', 'system', 'shields', '#62baff'],
         ['Hull', 'hull', 'hull', '#54e3da'],
         ['Hydrogen', 'fuel', 'fuel', '#54e3da'],
         ['Quantum fuel', 'qt', 'quantumFuel', '#bc9aff'],
         ['Boost reserve', 'boost', 'boostReserve', '#ffb354'],
     ];
-    const keys = [
+    const keys: ActionControl[] = [
         ['Landing gear', 'gear', 'v_toggle_landing_system', 'gear', 'Up', 'Down'],
         ['Lights', 'lights', 'v_lights', 'lights', 'Off', 'On'],
         ['VTOL', 'vtol', 'v_vtol_toggle', 'vtol', 'Off', 'On'],
         ['Doors', 'door', 'v_toggle_all_doors', 'doors', 'Closed', 'Open'],
         ['Radar ping', 'ping', 'v_invoke_ping'],
     ];
-    const modes = [
+    const modes: ActionControl[] = [
         ['Master mode', 'flight', 'v_master_mode_cycle', 'masterMode'],
         ['Operator mode', 'cross', 'v_operator_mode_cycle_forward', 'operatorMode'],
         ['Quantum drive', 'qt', 'v_set_quantum_mode', 'quantumState'],
     ];
     // Player gauges. All of them fall when things get worse, so the ship LOW and CRIT thresholds apply.
-    const vitals = [
+    const vitals: Meter[] = [
         ['Health', 'medical', 'health', '#54e3da'],
         ['Oxygen', 'lungs', 'oxygen', '#62baff'],
         ['Food', 'food', 'hunger', '#bc9aff'],
         ['Hydration', 'drop', 'thirst', '#62baff'],
     ];
-    const readings = [
+    const readings: Reading[] = [
         ['Heart rate', 'heartRate', ' bpm', 0],
         ['Body temp', 'bodyTemperature', ' °C', 1],
     ];
-    const surroundings = [
+    const surroundings: Reading[] = [
         ['Gravity', 'gravity', ' G', 2],
         ['Pressure', 'pressure', ' atm', 2],
         ['Outside', 'outsideTemperature', ' °C', 0],
         ['Radiation', 'radiation', '', 2],
     ];
     // Power groups report on or off only. The game sends no level or distribution.
-    const powerGroups = [
+    const powerGroups: [string, BooleanKey][] = [
         ['Power plant', 'powerPlants'],
         ['Engines', 'powerEngines'],
         ['Weapons', 'powerWeapons'],
@@ -95,7 +95,7 @@
         ['Shield gen.', 'powerShieldGenerators'],
         ['Shield emit.', 'powerShieldEmitters'],
     ];
-    const panelLamps = [
+    const panelLamps: [string, StringKey][] = [
         ['PWR', 'powerLamp'],
         ['WPN', 'weaponsLamp'],
         ['THR', 'thrustersLamp'],
@@ -105,12 +105,12 @@
         ['RADR', 'radarLamp'],
     ];
     const intoxication = ['Sober', 'Mildly intoxicated', 'Intoxicated', 'Overdosed'];
-    const lamps = [
+    const lamps: [string, BooleanKey][] = [
         ['Hit', 'hit'],
         ['Prox', 'proximity'],
         ['MSL', 'missile'],
     ];
-    const instruments = [
+    const instruments: Reading[] = [
         ['Speed', 'speed', ' m/s'],
         ['Heading', 'heading', '°'],
         ['Altitude', 'altitude', ' m'],
@@ -121,45 +121,52 @@
     const dialog = $('dialog');
     const missing = '—';
     let page = 0;
-    let snapshot = {};
+    let snapshot: DeckState = {};
     let selected = 0;
     let style = 'Ring';
-    let timer;
-    const history = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const history: number[] = [];
 
     // Only static labels, IDs and numeric indexes enter markup. Game data is assigned as text.
-    function put(selector, value) {
+    function put(selector: string, value: unknown) {
         const target = $(selector);
         if (!target) return;
         const text = value === '' || value == null ? missing : String(value);
         if (target.textContent !== text) target.textContent = text;
     }
 
-    function format(n, unit = '', decimals = 0) {
-        return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: decimals }) + unit : missing;
+    function format(n: unknown, unit = '', decimals = 0) {
+        return typeof n === 'number' && Number.isFinite(n)
+            ? n.toLocaleString(undefined, { maximumFractionDigits: decimals }) + unit
+            : missing;
     }
 
     // Round a bearing through north without displaying 360 degrees.
-    function instrumentValue(key, unit, decimals) {
+    function instrumentValue(key: NumericKey, unit: string, decimals = 0) {
         const value = snapshot[key];
-        if (key !== 'heading' || !Number.isFinite(value)) return format(value, unit, decimals);
+        if (key !== 'heading' || !(typeof value === 'number' && Number.isFinite(value)))
+            return format(value, unit, decimals);
         return String(((Math.round(value) % 360) + 360) % 360).padStart(3, '0') + unit;
     }
 
-    function duration(seconds) {
-        if (!Number.isFinite(seconds)) return missing;
+    function duration(seconds: number | null | undefined) {
+        if (!(typeof seconds === 'number' && Number.isFinite(seconds))) return missing;
         const time = Math.max(0, Math.floor(seconds));
         return [Math.floor(time / 3600), Math.floor(time / 60) % 60, time % 60]
             .map((n) => String(n).padStart(2, '0'))
             .join(':');
     }
 
-    function metric(index) {
+    function metric(index: number) {
         // During spool-up show thrust. At full output and at rest track reserves.
-        const spooling = index === 4 && Number.isFinite(snapshot.boostOutput) && snapshot.boostOutput < 100;
+        const spooling =
+            index === 4 &&
+            typeof snapshot.boostOutput === 'number' &&
+            Number.isFinite(snapshot.boostOutput) &&
+            snapshot.boostOutput < 100;
         const [label, , key, color] = meters[index];
         const raw = snapshot[spooling ? 'boostOutput' : key];
-        const value = Number.isFinite(raw) ? Math.max(0, Math.min(raw, 100)) : null;
+        const value = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.min(raw, 100)) : null;
         const warning = value === null || spooling ? '' : value <= 15 ? 'CRIT ' : value <= 30 ? 'LOW ' : '';
         return {
             name: spooling ? 'Boost output' : label,
@@ -213,7 +220,7 @@
             .join('')}</div>`;
     }
 
-    function card(symbol, label, id) {
+    function card(symbol: string, label: string, id: string) {
         return `<section><h2>${icon(symbol)}${label}</h2><div class="big" id="${id}"></div><p id="${id}Detail"></p></section>`;
     }
 
@@ -244,7 +251,7 @@
         }
     }
 
-    function strip(items) {
+    function strip(items: [label: string, key: NumericKey, unit?: string, decimals?: number][]) {
         return `<div class="strip">${items.map(([label, id]) => `<div><small>${label}</small><b id="${id}"></b></div>`).join('')}</div>`;
     }
 
@@ -263,27 +270,27 @@
             <div class="row">${icon(symbol)}<span></span><b class="push"></b></div><i class="bar"></i></div>`,
             )
             .join('')}
-        ${strip([...readings.map(([label, key]) => [label, key]), ['Intoxication', 'intoxication']])}
+        ${strip([...readings.map(([label, key]): [string, NumericKey] => [label, key]), ['Intoxication', 'intoxication']])}
       </section></div>
       <section><h2>${icon('hazard')} Surroundings</h2><div class="big" id="breathable"></div>
         ${strip(surroundings.map(([label, key]) => [label, key]))}</section>
       ${card('wave', 'Game', 'gameState')}`;
     }
 
-    function vital(index) {
+    function vital(index: number) {
         const [label, , key, color] = vitals[index];
         const raw = snapshot[key];
-        const value = Number.isFinite(raw) ? Math.max(0, Math.min(raw, 100)) : null;
+        const value = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.min(raw, 100)) : null;
         const warning = value === null ? '' : value <= 15 ? 'CRIT ' : value <= 30 ? 'LOW ' : '';
         return { name: label, value, warning, color: warning === 'CRIT ' ? '#ff6969' : warning ? '#ffb354' : color };
     }
 
-    function refreshPower(s) {
+    function refreshPower(s: DeckState) {
         let known = 0;
         for (const [, key] of powerGroups) {
             const tile = $('#' + key);
             if (!tile) continue;
-            const value = s[key];
+            const value = key ? s[key] : undefined;
             if (value != null) known++;
             tile.classList.toggle('on', value === true);
             tile.classList.toggle('off', value === false);
@@ -310,8 +317,8 @@
         );
     }
 
-    function refreshPlayer(s) {
-        put('#uec', Number.isFinite(s.uec) ? s.uec.toLocaleString() + ' UEC' : missing);
+    function refreshPlayer(s: DeckState) {
+        put('#uec', typeof s.uec === 'number' && Number.isFinite(s.uec) ? s.uec.toLocaleString() + ' UEC' : missing);
         put('#uecDetail', 'United Earth Credits');
         put('#situation', [s.locomotion, s.seat].filter(Boolean).join(' • '));
         put('#situationDetail', s.crewRole ? 'Crew role • ' + s.crewRole : 'Not seated');
@@ -332,8 +339,13 @@
         });
         for (const [, key, unit, decimals] of [...readings, ...surroundings])
             put('#' + key, format(s[key], unit, decimals));
-        put('#intoxication', Number.isInteger(s.intoxication) ? intoxication[s.intoxication] : missing);
-        $('#intoxication')?.classList.toggle('alert', s.intoxication >= 2);
+        put(
+            '#intoxication',
+            typeof s.intoxication === 'number' && Number.isInteger(s.intoxication)
+                ? intoxication[s.intoxication]
+                : missing,
+        );
+        $('#intoxication')?.classList.toggle('alert', s.intoxication != null && s.intoxication >= 2);
         const air = $('#breathable');
         put('#breathable', s.breathable === true ? 'Breathable air' : s.breathable === false ? 'Helmet needed' : '');
         air?.classList.toggle('alert', s.breathable === false);
@@ -369,12 +381,12 @@
 
     function fillCustom() {
         const list = custom()?.buttons ?? [];
-        document.querySelectorAll('main [data-index]').forEach((element) => {
+        document.querySelectorAll<HTMLElement>('main [data-index]').forEach((element) => {
             const item = list[Number(element.dataset.index)];
             if (!item) return;
-            element.querySelector('.custom-icon').innerHTML = icon(paths[item.icon] ? item.icon : 'star');
-            element.querySelector('.custom-label').textContent = item.label;
-            const action = element.querySelector('.custom-action');
+            element.querySelector<HTMLElement>('.custom-icon')!.innerHTML = icon(paths[item.icon] ? item.icon : 'star');
+            element.querySelector<HTMLElement>('.custom-label')!.textContent = item.label;
+            const action = element.querySelector<HTMLElement>('.custom-action')!;
             if (action) action.textContent = item.action;
             // Normal mode only: the shared click and enable logic applies to anything with data-action.
             if (!editing) element.dataset.action = item.action;
@@ -390,23 +402,23 @@
                 editing = false;
                 render();
             };
-        document.querySelectorAll('main .custom-list li').forEach((row) => {
+        document.querySelectorAll<HTMLElement>('main .custom-list li').forEach((row) => {
             const index = Number(row.dataset.index);
-            row.querySelectorAll('[data-move]').forEach((button) => {
+            row.querySelectorAll<HTMLButtonElement>('[data-move]').forEach((button) => {
                 button.onclick = () => {
                     saved(custom().move(index, Number(button.dataset.move)));
                     render();
                 };
             });
-            row.querySelector('[data-rename]').onclick = () => renameCustom(index);
-            row.querySelector('[data-remove]').onclick = () => {
+            row.querySelector<HTMLButtonElement>('[data-rename]')!.onclick = () => renameCustom(index);
+            row.querySelector<HTMLButtonElement>('[data-remove]')!.onclick = () => {
                 saved(custom().remove(index));
                 render();
             };
         });
     }
 
-    function saved(ok) {
+    function saved(ok: boolean) {
         if (!ok) toast('Browser storage is blocked. This layout lasts until the page closes.');
     }
 
@@ -451,9 +463,9 @@
             select.replaceChildren(...matches.map((n) => new Option(n, n)));
             put('#customCount', matches.length + ' of ' + actions.length + ' game actions');
             $('#customSave').disabled = !select.value;
-            select.onchange();
+            select.onchange!(new Event('change'));
         };
-        filter.oninput();
+        filter.oninput!(new InputEvent('input'));
         $('#customForm').onsubmit = (event) => {
             event.preventDefault();
             if (!select.value) return;
@@ -465,7 +477,7 @@
         filter.focus();
     }
 
-    function renameCustom(index) {
+    function renameCustom(index: number) {
         const item = custom()?.buttons[index];
         if (!item) return;
         modal(
@@ -486,7 +498,7 @@
     // Navigation rebuilds the active page. Polling only edits its values and enabled states.
     function render() {
         const focused = window.deckAccessibility?.capture();
-        $('#settings').onclick = options;
+        $('#settings').onclick = () => options();
         $('#settings').innerHTML = icon('set');
         $('header button.push').onclick = game;
         if (deckLayouts.mount()) {
@@ -501,7 +513,7 @@
             ${icon(pageIcons[i])}${label}</button>`,
             )
             .join('');
-        document.querySelectorAll('nav button').forEach((button, i) => {
+        document.querySelectorAll<HTMLButtonElement>('nav button').forEach((button, i) => {
             button.onclick = () => {
                 page = i;
                 render();
@@ -518,15 +530,15 @@
         }
         if (page === CUSTOM) fillCustom();
         if (page === 1) {
-            $('#moreActions').onclick = options;
+            $('#moreActions').onclick = () => options();
             $('#expand').onclick = () => gauge(selected);
         }
-        document.querySelectorAll('[data-gauge]').forEach((button) => {
+        document.querySelectorAll<HTMLButtonElement>('[data-gauge]').forEach((button) => {
             button.onclick = () => gauge(Number(button.dataset.gauge));
         });
-        document.querySelectorAll('main [data-action]').forEach((button) => {
+        document.querySelectorAll<HTMLButtonElement>('main [data-action]').forEach((button) => {
             button.onclick = () => {
-                const name = button.dataset.action;
+                const name = button.dataset.action || '';
                 if (available(name)) sendAction(name);
             };
         });
@@ -537,11 +549,11 @@
     // Offline devices never offer actions, even if the last sample listed them.
     const online = () => window.delvionicsApp?.online() ?? navigator.onLine !== false;
 
-    function available(name) {
+    function available(name: string) {
         return (
             online() &&
             paired &&
-            snapshot.connected &&
+            snapshot.connected === true &&
             Array.isArray(snapshot.actions) &&
             snapshot.actions.includes(name)
         );
@@ -563,7 +575,7 @@
             for (const [, key, unit, decimals] of instruments) put('#' + key, instrumentValue(key, unit, decimals));
             for (const [, , action, key, off, on] of keys) {
                 const selector = `main [data-action="${action}"]`;
-                const value = s[key];
+                const value = key ? s[key] : undefined;
                 window.deckAccessibility?.toggle($(selector), value);
                 $(selector).classList.toggle('on', value === true);
                 put(selector + ' small', !key ? 'Pulse' : value == null ? missing : value ? on : off);
@@ -577,7 +589,13 @@
                 $('#' + key).classList.toggle('warn', value === true);
                 put('#' + key, name + (value == null ? ' ?' : ''));
                 if (value)
-                    active.push({ hit: 'Impact', proximity: 'Proximity alert', missile: 'Missile warning' }[key]);
+                    active.push(
+                        (
+                            { hit: 'Impact', proximity: 'Proximity alert', missile: 'Missile warning' } as Partial<
+                                Record<BooleanKey, string>
+                            >
+                        )[key],
+                    );
             }
             put(
                 '#warnings',
@@ -594,9 +612,9 @@
                 put(selector + ' b', warning + format(value, '%'));
             });
         }
-        for (const [, , , key] of modes) put('#' + key, s[key]);
-        document.querySelectorAll('main [data-action]').forEach((button) => {
-            button.disabled = !available(button.dataset.action);
+        for (const [, , , key] of modes) put('#' + key, key ? s[key] : undefined);
+        document.querySelectorAll<HTMLButtonElement>('main [data-action]').forEach((button) => {
+            button.disabled = !available(button.dataset.action || '');
         });
         put('#location', s.location);
         put('#drive', s.quantumState);
@@ -633,7 +651,7 @@
         refreshDialog(s, connection);
     }
 
-    function refreshDialog(s, connection) {
+    function refreshDialog(s: DeckState, connection: string) {
         if (!dialog.open) return;
         put('#gameSummary', [connection, s.gameState, format(s.fps, ' FPS')].filter(Boolean).join(' • '));
         for (const [, key, unit, decimals] of instruments) put('#detail-' + key, instrumentValue(key, unit, decimals));
@@ -641,11 +659,11 @@
     }
 
     // The settings dialog belongs to connection.js. Never replace its focus or input on a sample.
-    function modal(title, markup) {
+    function modal(title: string, markup: string) {
         window.deckAccessibility?.beginDialog(dialog);
         dialog.innerHTML = `<div class="row"><h2 id="dialogTitle"></h2><button class="push">Done</button></div>${markup}`;
         put('#dialogTitle', title);
-        dialog.querySelector('button').onclick = () => dialog.close();
+        dialog.querySelector<HTMLButtonElement>('button')!.onclick = () => dialog.close();
         window.deckAccessibility.openDialog(dialog);
         refresh();
     }
@@ -665,7 +683,7 @@
         );
     }
 
-    function gauge(index) {
+    function gauge(index: number) {
         selected = index;
         history.length = 0;
         modal(
@@ -677,8 +695,8 @@
             .map((name) => `<option ${name === style ? 'selected' : ''}>${name}</option>`)
             .join('')}</select>`,
         );
-        dialog.querySelector('select').onchange = (event) => {
-            style = event.target.value;
+        dialog.querySelector<HTMLSelectElement>('select')!.onchange = (event) => {
+            style = (event.currentTarget as HTMLSelectElement).value;
             draw();
         };
     }
@@ -698,8 +716,9 @@
         );
         const canvas = $('#trace');
         canvas.hidden = value === null || style === 'Number';
-        if (canvas.hidden) return;
+        if (value === null || canvas.hidden) return;
         const context = canvas.getContext('2d');
+        if (!context) return;
         context.clearRect(0, 0, 560, 220);
         context.strokeStyle = color;
         context.fillStyle = color;
@@ -709,7 +728,7 @@
             for (const [ink, amount] of [
                 ['#263744', 100],
                 [color, value],
-            ]) {
+            ] satisfies [string, number][]) {
                 context.strokeStyle = ink;
                 context.beginPath();
                 context.arc(280, 110, 92, -Math.PI / 2, (amount / 50) * Math.PI - Math.PI / 2);
@@ -740,7 +759,7 @@
         }
     }
 
-    function update(next) {
+    function update(next: DeckState) {
         const previous = metric(selected).name;
         const ship = snapshot.ship;
         snapshot = paired && next?.connected ? next : {};
@@ -755,7 +774,7 @@
         refresh();
     }
 
-    function toast(message) {
+    function toast(message: string) {
         clearTimeout(timer);
         $('output').textContent = message;
         timer = setTimeout(() => {
@@ -767,7 +786,7 @@
     window.addEventListener('online', refresh);
     window.addEventListener('offline', refresh);
 
-    function initializeLayouts(remembered) {
+    function initializeLayouts(remembered: () => boolean) {
         deckWidgets.init({
             paths,
             icon,

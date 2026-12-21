@@ -29,7 +29,7 @@ Self-contained Windows releases include the .NET runtimes; framework-dependent r
 
 ## Build and test dependencies
 
-NuGet restores build and test tools separately, including Grpc.Tools, Microsoft.NET.Test.Sdk, xUnit, its Visual Studio runner and ZXing.Net. The optional browser check uses playwright-core. These tools retain their own licenses and package notices; they are not relicensed under Delvionics' MIT license. See the package references in [src/MJCS.Delvionics.Game/MJCS.Delvionics.Game.csproj](src/MJCS.Delvionics.Game/MJCS.Delvionics.Game.csproj) and [test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj](test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj), and the browser-test instructions in [README.md](README.md).
+NuGet restores build and test tools separately, including Grpc.Tools, Microsoft.NET.Test.Sdk, xUnit, its Visual Studio runner and ZXing.Net. npm restores TypeScript (Apache-2.0), Node.js type definitions (MIT), and playwright-core (Apache-2.0) from [package-lock.json](package-lock.json). Playwright supports the optional browser check. These development tools are not shipped with the executable. They retain their own licenses and package notices; they are not relicensed under Delvionics' MIT license. See the package references in [src/MJCS.Delvionics.Game/MJCS.Delvionics.Game.csproj](src/MJCS.Delvionics.Game/MJCS.Delvionics.Game.csproj) and [test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj](test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj), and the browser-test instructions in [README.md](README.md).
 
 ## Redistribution
 

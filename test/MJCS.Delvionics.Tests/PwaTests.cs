@@ -75,7 +75,7 @@ public sealed class PwaTests
         }
     }
 
-    /// <summary>Run the service worker and wake lock unit tests in Node when it is installed. No npm packages are needed.</summary>
+    /// <summary>Run the compiled service worker and wake lock unit tests in Node when it is installed.</summary>
     [Fact]
     public async Task ScriptsBehaveInNode()
     {

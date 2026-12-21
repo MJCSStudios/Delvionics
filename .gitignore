@@ -4,6 +4,9 @@ obj/
 artifacts/
 .vs/
 node_modules/
+# JavaScript is generated from the maintained TypeScript sources.
+/src/MJCS.Delvionics.Companion/wwwroot/*.js
+/test/MJCS.Delvionics.Tests/*.cjs
 TestResults/
 coverage/
 *.coverage

@@ -44,7 +44,7 @@ public sealed class DashboardTests
                 Assert.NotEmpty(await http.GetStringAsync(asset));
             }
 
-            // Browser tests are opt-in so a regular test run needs only the .NET SDK.
+            // Real Edge checks are opt-in; regular builds already compile TypeScript with Node.js.
             if (Environment.GetEnvironmentVariable("DELVIONICS_BROWSER_TEST") == "1")
             {
                 ProcessStartInfo info = new("node") { UseShellExecute = false, RedirectStandardError = true };
