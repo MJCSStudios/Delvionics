@@ -150,4 +150,3 @@ public sealed class DeviceStore
         nextSave = clock.GetUtcNow().AddMinutes(10);
     }
 }
-
