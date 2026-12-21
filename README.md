@@ -1,8 +1,20 @@
 # MJCS Delvionics
 
+[![Build and test](https://github.com/MJCSStudios/Delvionics/actions/workflows/ci.yml/badge.svg)](https://github.com/MJCSStudios/Delvionics/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/MJCSStudios/Delvionics?label=latest%20release)](https://github.com/MJCSStudios/Delvionics/releases/latest#assets) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/MJCSStudios/Delvionics/blob/HEAD/LICENSE)
+
 An ASP.NET Core MVC dashboard for Star Citizen. One tray app runs on your gaming PC. A browser on the PC, phone or tablet displays telemetry and sends individual actions. The dashboard can be installed as an app on devices that trust its certificate. The native Android client is deferred.
 
 Independent, unofficial project. Neither endorsed nor supported by RSI or Cloud Imperium Games. Review the [developer terms](src/Game/Protocol/LICENSE), [notice](src/Game/Protocol/NOTICE) and [origin](src/Game/Protocol/ORIGIN.txt) before use. Free non-commercial use only. No game assets are included. The app icons are original artwork based on the Delvionics chevron.
+
+## Support
+
+[![Leave an optional tip on Ko-fi](https://img.shields.io/badge/Ko--fi-Leave%20an%20optional%20tip-FF5E5B?style=for-the-badge)](https://ko-fi.com/mskurnik)
+
+If you'd like to support my work, you can leave an optional tip on [Ko-fi](https://ko-fi.com/mskurnik). Thank you for your support!
+
+## Reporting security vulnerabilities
+
+See [SECURITY.md](SECURITY.md) for instructions on reporting vulnerabilities privately through GitHub. Please do not disclose vulnerability details in public issues.
 
 ## Screenshots
 
