@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.FileProviders;
+using MJCS.Delvionics.Companion.Compatibility;
 using MJCS.Delvionics.Companion.Controllers;
 using MJCS.Delvionics.Companion.Devices;
 using MJCS.Delvionics.Companion.GameIntegration;
@@ -56,13 +57,13 @@ public static class CompanionHost
         ApplicationConfiguration.Initialize();
         // Read the optional unattended credential once and remove it from this process environment.
         string? configured = Environment.GetEnvironmentVariable("DELVIONICS_PASSPHRASE")
-            ?? Environment.GetEnvironmentVariable("STARDECK_PASSPHRASE");
-        Environment.SetEnvironmentVariable("STARDECK_PASSPHRASE", null);
+            ?? Environment.GetEnvironmentVariable(LegacyBranding.PassphraseVariable);
+        Environment.SetEnvironmentVariable(LegacyBranding.PassphraseVariable, null);
         Environment.SetEnvironmentVariable("DELVIONICS_PASSPHRASE", null);
         try
         {
             // Retain the existing device registry, network choice and protected certificate keys.
-            string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MJCS.StarDeck");
+            string directory = CompanionStorage.Open(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
             string settings = LanSettings.Source(directory, AppContext.BaseDirectory);
             IPAddress[] addresses = LanSettings.Resolve(options.ListenerArgs, settings, out string? warning);
             // Null locks the network picker while --bind overrides it.

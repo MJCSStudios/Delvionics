@@ -35,7 +35,7 @@ Open the sliders menu and check **Keep screen awake** under **This device**. The
 | This browser cannot keep the screen awake | The Screen Wake Lock API is missing. Change the display timeout in the device settings instead. |
 | The browser refused… | Permission, battery saver or an untrusted page blocked the request. Delvionics does not retry on its own. Toggle the box to try again. |
 
-The choice is stored in this browser's local storage as `stardeck.keepAwake` and restored on the next visit. If storage is blocked, the setting lasts until the page closes. The lock never keeps the PC or the game awake.
+The choice is stored in this browser's local storage as `delvionics.keepAwake` and restored on the next visit. If storage is blocked, the setting lasts until the page closes. The lock never keeps the PC or the game awake.
 
 ## Install as an app
 
@@ -60,7 +60,7 @@ Browsers allow service workers, and therefore offline mode and the install promp
 For a fully installable, offline-capable app, the phone must trust the certificate that Delvionics presents. Delvionics can do this with its own certificate authority (CA), created on request:
 
 1. Give the PC a fixed LAN address, for example with a DHCP reservation. The CA covers only the addresses it was created for.
-2. In the Delvionics window, open **Settings → HTTPS certificates**, select **Create trusted certificate…** and confirm. The CA is restricted by critical X.509 name constraints to this PC's listener addresses and the reserved name `stardeck.invalid`, so it cannot vouch for any other website. Its key is stored encrypted for your Windows account in `%LOCALAPPDATA%\MJCS.StarDeck\ca.dpapi`. Delvionics issues its own server certificate from it, valid for 397 days, and renews it 30 days before expiry. New connections use it immediately, without a restart.
+2. In the Delvionics window, open **Settings → HTTPS certificates**, select **Create trusted certificate…** and confirm. The CA is restricted by critical X.509 name constraints to this PC's listener addresses and the reserved name `delvionics.invalid`, so it cannot vouch for any other website. Its key is stored encrypted for your Windows account in `%LOCALAPPDATA%\MJCS.Delvionics\ca.dpapi`. Delvionics issues its own server certificate from it, valid for 397 days, and renews it 30 days before expiry. New connections use it immediately, without a restart.
 3. Select **Save CA certificate…** and copy the `.crt` file to the phone, for example over USB. It contains only the public certificate. Never copy `ca.dpapi`.
 4. On Android open **Settings → Security & privacy → More security settings → Encryption & credentials → Install a certificate → CA certificate** and choose the file. Menu names vary by maker. Android requires a screen lock and shows a "network may be monitored" notice for user-installed CAs. Compare the SHA-256 fingerprint under **Trusted credentials → User** with the one in the Delvionics window.
 5. Open the LAN address again. Chrome, Edge and Samsung Internet now trust it. The service worker registers and **Install Delvionics** appears. Firefox needs its hidden "Use third party CA certificates" setting.
@@ -111,7 +111,7 @@ See [Screen layouts](Layouts.md) for per-device editing, backup and transfer. Th
 
 The **Custom** tab holds buttons you choose, for example emotes or your helmet. Select **Add a button**, type part of a name in **Find an action** (such as `emote` or `helmet`), pick one, and give it a label and icon. The list contains exactly the actions the game currently offers for your seat and mode. Delvionics cannot add actions the game does not advertise. Use **Edit buttons** to reorder (▲ ▼), rename or remove buttons, then **Done**. Edit mode never sends actions.
 
-Each tap sends one action once. Holds and macros are not supported. Grey buttons are not offered by the game right now, and the hint below the grid says how many. The layout, up to 48 buttons, is saved in this browser's local storage as `stardeck.custom`. Each phone or tablet keeps its own layout. Labels are shown as plain text.
+Each tap sends one action once. Holds and macros are not supported. Grey buttons are not offered by the game right now, and the hint below the grid says how many. The layout, up to 48 buttons, is saved in this browser's local storage as `delvionics.custom`. Each phone or tablet keeps its own layout. Labels are shown as plain text.
 
 ## Other pages
 

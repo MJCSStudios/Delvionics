@@ -56,7 +56,7 @@ public sealed class StateStreamTests
         string secret = host.Devices.Register("Tablet");
         using HttpRequestMessage request = new(HttpMethod.Get, "/events");
         request.Headers.Add("Cookie", $"{DeviceEndpoints.Cookie}={secret}");
-        request.Headers.Add("X-StarDeck", "1");
+        request.Headers.Add("X-Delvionics", "1");
         using HttpResponseMessage response = await host.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
         response.EnsureSuccessStatusCode();
         using StreamReader reader = new(await response.Content.ReadAsStreamAsync());

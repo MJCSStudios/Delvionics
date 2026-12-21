@@ -102,7 +102,7 @@
             method: body ? 'POST' : 'GET',
             credentials: 'same-origin',
             mode: 'same-origin',
-            headers: { 'X-StarDeck': '1', 'Content-Type': 'application/json' },
+            headers: { 'X-Delvionics': '1', 'Content-Type': 'application/json' },
             redirect: 'error',
             cache: 'no-store',
             signal: AbortSignal.timeout(8000),
