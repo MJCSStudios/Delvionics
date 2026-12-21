@@ -20,11 +20,11 @@
     <File Path="docs/Releasing.md" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/Core/Core.csproj" />
-    <Project Path="src/Game/Game.csproj" />
-    <Project Path="src/Companion/Companion.csproj" />
+    <Project Path="src/MJCS.Delvionics.Core/MJCS.Delvionics.Core.csproj" />
+    <Project Path="src/MJCS.Delvionics.Game/MJCS.Delvionics.Game.csproj" />
+    <Project Path="src/MJCS.Delvionics.Companion/MJCS.Delvionics.Companion.csproj" />
   </Folder>
   <Folder Name="/test/">
-    <Project Path="test/Tests/Tests.csproj" />
+    <Project Path="test/MJCS.Delvionics.Tests/MJCS.Delvionics.Tests.csproj" />
   </Folder>
 </Solution>

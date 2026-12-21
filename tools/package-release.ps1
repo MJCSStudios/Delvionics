@@ -19,10 +19,10 @@ try {
     Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination $bundle -Recurse
     # Internal handoffs and screenshots are source documentation, not release assets.
     Get-ChildItem (Join-Path $bundle 'docs') -File -Filter '*Handoff*' | Remove-Item
-    foreach ($relative in 'src/Game/Protocol', 'src/Companion/Licenses') {
+    foreach ($relative in 'src/MJCS.Delvionics.Game/Protocol', 'src/MJCS.Delvionics.Companion/Licenses') {
         $destination = Join-Path $bundle $relative
         New-Item -ItemType Directory -Force $destination | Out-Null
-        if ($relative -eq 'src/Game/Protocol') {
+        if ($relative -eq 'src/MJCS.Delvionics.Game/Protocol') {
             foreach ($file in 'LICENSE', 'NOTICE', 'ORIGIN.txt') {
                 Copy-Item -LiteralPath (Join-Path $root "$relative/$file") -Destination $destination
             }
@@ -30,7 +30,7 @@ try {
             Get-ChildItem (Join-Path $root $relative) -File | Copy-Item -Destination $destination
         }
     }
-    Copy-Item -LiteralPath (Join-Path $root 'src/Companion/QRCoder-LICENSE.txt') -Destination (Join-Path $bundle 'src/Companion')
+    Copy-Item -LiteralPath (Join-Path $root 'src/MJCS.Delvionics.Companion/QRCoder-LICENSE.txt') -Destination (Join-Path $bundle 'src/MJCS.Delvionics.Companion')
     $private = @(Get-ChildItem $bundle -File -Recurse | Where-Object {
         $_.Name -in 'lan.json', 'game-path.txt', 'devices.json', 'updates.json' -or
         $_.Extension -in '.dpapi', '.pfx', '.pem', '.key' -or $_.Name -like '.env*'

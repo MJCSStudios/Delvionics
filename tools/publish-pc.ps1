@@ -23,7 +23,7 @@ if ($running.Count -gt 0) {
     }
 }
 
-# dotnet publish overwrites these with the copies in src/Companion. Keep the operator's versions.
+# dotnet publish overwrites these with the copies in src/MJCS.Delvionics.Companion. Keep the operator's versions.
 $keep = Join-Path ([IO.Path]::GetTempPath()) ("delvionics-settings-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $keep | Out-Null
 $publishStarted = $false
@@ -33,7 +33,7 @@ try {
         if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $keep }
     }
     $publishStarted = $true
-    dotnet publish (Join-Path $root 'src\Companion') -c Release -o $out --nologo -v quiet
+    dotnet publish (Join-Path $root 'src\MJCS.Delvionics.Companion') -c Release -o $out --nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
 }
 finally {
