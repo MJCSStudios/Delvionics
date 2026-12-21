@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <TargetFramework Condition="'$(MSBuildProjectName)' != 'App'">net10.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>$(MSBuildProjectName)</RootNamespace>
     <Version>0.1.0</Version>
     <!-- Keep NuGet project-reference versions compatible with committed lock files.

@@ -46,7 +46,7 @@ async function installable(page) {
   await page.click('#settings');
   await page.check('#keepAwake');
   await page.waitForFunction(() => document.getElementById('wakeStatus')?.textContent.length > 0 && window.delvionicsApp.wakeState !== 'off');
-  assert.equal(await page.evaluate(() => localStorage.getItem('stardeck.keepAwake')), '1');
+  assert.equal(await page.evaluate(() => localStorage.getItem('delvionics.keepAwake')), '1');
   const state = await page.evaluate(() => window.delvionicsApp.wakeState);
   assert.ok(['active', 'denied', 'error', 'unsupported'].includes(state), state);
   await page.keyboard.press('Escape');
@@ -55,7 +55,7 @@ async function installable(page) {
   await page.click('#settings');
   assert.equal(await page.isChecked('#keepAwake'), true);
   await page.uncheck('#keepAwake');
-  assert.equal(await page.evaluate(() => localStorage.getItem('stardeck.keepAwake')), '0');
+  assert.equal(await page.evaluate(() => localStorage.getItem('delvionics.keepAwake')), '0');
   assert.ok((await page.textContent('#installStatus')).length > 0);
   await page.keyboard.press('Escape');
   await customTab(page);
@@ -101,7 +101,7 @@ async function customTab(page) {
   await page.click('main .custom-list [data-remove]');
   await page.click('#customDone');
   assert.equal(await page.locator('main .custom [data-action]').count(), 0);
-  assert.equal(await page.evaluate(() => localStorage.getItem('stardeck.custom')), '[]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('delvionics.custom')), '[]');
   await page.locator('nav button').nth(0).click();
 }
 
@@ -265,7 +265,7 @@ async function layoutEditor(page, width) {
         await page.locator('#device button').click();
         await page.waitForSelector('dialog', {state:'hidden'});
       }
-      const cookie = (await page.context().cookies()).find(c => c.name === "__Host-MJCS.StarDeck");
+      const cookie = (await page.context().cookies()).find(c => c.name === "__Host-MJCS.Delvionics");
       assert.ok(cookie && cookie.httpOnly && cookie.secure && cookie.sameSite === "Strict" && cookie.expires > Date.now()/1000);
       await page.reload();
       await page.waitForSelector('[data-action="v_lights"]:enabled');
@@ -339,8 +339,3 @@ async function layoutEditor(page, width) {
   console.error(error);
   process.exitCode = 1;
 });
-
-
-
-
-

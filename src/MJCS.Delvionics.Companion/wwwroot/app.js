@@ -3,7 +3,9 @@
 // This module stores only the wake preference. Flight tools and custom buttons store their own preferences.
 // No telemetry, token or credential is stored.
 (() => {
-    const KEY = 'stardeck.keepAwake';
+    const KEY = 'delvionics.keepAwake';
+    // Read an old preference once; all subsequent writes use the current product name.
+    const LEGACY_KEY = 'stardeck.keepAwake';
     const listeners = new Set();
     const supported = typeof navigator.wakeLock?.request === 'function';
     let wanted = load();
@@ -17,7 +19,17 @@
 
     function load() {
         try {
-            return localStorage.getItem(KEY) === '1';
+            const saved = localStorage.getItem(KEY);
+            if (saved !== null) return saved === '1';
+            const previous = localStorage.getItem(LEGACY_KEY);
+            if (previous !== null) {
+                try {
+                    localStorage.setItem(KEY, previous);
+                } catch {
+                    /* Keep the preference in memory if storage is read-only. */
+                }
+            }
+            return previous === '1';
         } catch {
             return false;
         }

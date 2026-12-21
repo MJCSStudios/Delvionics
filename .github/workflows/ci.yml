@@ -26,7 +26,12 @@ jobs:
       - name: Verify release trigger selection
         shell: pwsh
         run: test/ReleaseTrigger.Tests.ps1
-      - run: dotnet test MJCS.Delvionics.slnx -c Release --no-restore --nologo --logger trx --results-directory TestResults
+      - name: Run tests with C# coverage
+        run: dotnet test MJCS.Delvionics.slnx -c Release --no-restore --nologo --logger trx --collect "Code Coverage" --settings test/coverage.runsettings --results-directory TestResults
+      - name: Summarize C# coverage
+        if: always()
+        shell: pwsh
+        run: tools/write-coverage-summary.ps1 -ResultsDirectory TestResults
       - name: Package portable Windows build
         shell: pwsh
         run: tools/package-release.ps1
@@ -34,7 +39,10 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: TestResults/*.trx
+          path: |
+            TestResults/*.trx
+            TestResults/**/*.cobertura.xml
+            TestResults/coverage-summary.md
           retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

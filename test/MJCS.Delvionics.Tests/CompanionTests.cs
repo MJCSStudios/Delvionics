@@ -226,4 +226,3 @@ public sealed class CompanionTests
         public void Dispose() { }
     }
 }
-
