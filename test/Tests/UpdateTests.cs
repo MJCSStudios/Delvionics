@@ -30,7 +30,14 @@ public sealed class UpdateTests
     [Fact]
     public async Task OptInAndDailyThrottlePersistAcrossRestarts()
     {
-        using Fixture fixture = new(HttpStatusCode.OK, "{\"tag_name\":\"v0.2.0\",\"draft\":false,\"prerelease\":false}");
+        Version current = AppVersion.Current;
+        string body = JsonSerializer.Serialize(new
+        {
+            tag_name = $"v{current.Major}.{current.Minor}.{current.Build + 1}",
+            draft = false,
+            prerelease = false
+        });
+        using Fixture fixture = new(HttpStatusCode.OK, body);
         ReleaseUpdates updates = new(fixture.Client, fixture.Directory);
         Assert.False(updates.Automatic);
         await updates.CheckAsync(false);

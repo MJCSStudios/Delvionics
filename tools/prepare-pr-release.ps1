@@ -27,6 +27,20 @@ foreach ($tag in $tags) {
     }
 }
 
+# Release commits contain only a version change; compare their source parents.
+# Otherwise an old untagged retry could receive a higher version than newer code.
+foreach ($tag in $tags) {
+    $message = @(Invoke-ReleaseGit @('show', '-s', '--format=%B', $tag))
+    $source = if ($message -match '^Delvionics-PR: [1-9]\d*$') {
+        Invoke-ReleaseGit @('rev-parse', "$tag^1")
+    } else {
+        Invoke-ReleaseGit @('rev-parse', "$tag^{commit}")
+    }
+    & git merge-base --is-ancestor $source $MergeCommit
+    if ($LASTEXITCODE -eq 1) { throw "Merge $MergeCommit does not include release $tag. Refusing to allocate a newer version to stale source." }
+    if ($LASTEXITCODE -ne 0) { throw 'Could not verify release source ancestry.' }
+}
+
 Invoke-ReleaseGit @('checkout', '--detach', $MergeCommit) | Out-Null
 $propsPath = Join-Path $PWD 'Directory.Build.props'
 $content = [IO.File]::ReadAllText($propsPath)
