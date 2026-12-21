@@ -1,8 +1,12 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
 using Grpc.Core;
+using MJCS.Delvionics.Companion.Devices;
+using MJCS.Delvionics.Companion.GameIntegration;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Networking;
+using MJCS.Delvionics.Companion.Pairing;
 using MJCS.Delvionics.Companion.Tray;
+using MJCS.Delvionics.Companion.Tray.Controls;
+using MJCS.Delvionics.Core;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -15,6 +19,7 @@ using System.Windows.Forms;
 namespace MJCS.Delvionics.Tests;
 
 /// <summary>Desktop runtime lifecycle over real loopback HTTPS, and the status window driven without user input.</summary>
+[Collection(DesktopCollection.Name)]
 public sealed class TrayTests
 {
     /// <summary>Start, restart with a rejected passphrase and stop, keeping the same pairing token throughout.</summary>

@@ -1,11 +1,11 @@
-using MJCS.Delvionics.Core;
-using MJCS.Delvionics.Game;
-using MJCS.Delvionics.Companion;
+using Microsoft.AspNetCore.Builder;
+using MJCS.Delvionics.Companion.Devices;
+using MJCS.Delvionics.Companion.Hosting;
+using MJCS.Delvionics.Companion.Pairing;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using Microsoft.AspNetCore.Builder;
 
 namespace MJCS.Delvionics.Tests;
 
@@ -81,7 +81,7 @@ public sealed class DeviceStoreTests
                     {
                         Assert.Equal("Renamed", Assert.Single(devices.List()).Name);
                         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/state")).StatusCode);
-                        client.DefaultRequestHeaders.Add("X-StarDeck", "1");
+                        client.DefaultRequestHeaders.Add("X-Delvionics", "1");
                         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/state")).StatusCode);
                         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/remember", new {name="Copy"})).StatusCode);
                         devices.RevokeAll();

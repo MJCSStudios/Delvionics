@@ -25,4 +25,3 @@
     <ProjectReference Include="../../src/MJCS.Delvionics.Companion/MJCS.Delvionics.Companion.csproj" />
   </ItemGroup>
 </Project>
-

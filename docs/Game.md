@@ -55,5 +55,3 @@ Contract details may arrive only once per revision. The mapper retains them in m
 Run `dotnet test test/MJCS.Delvionics.Tests --filter FullyQualifiedName~GameTests` from the project root. Tests exercise the generated client through a synthetic HTTP handler that reads and writes actual gRPC-framed protobuf bytes. They require neither the game nor real credentials.
 
 For a live smoke test, compare instruments while landed, toggle lights once and check the returning telemetry, then leave the pilot seat and verify ship readings clear. Disconnect the game and check that no actions remain available. Local tests cannot verify the installed game's settings, build compatibility, or the state of its input maps.
-
-
