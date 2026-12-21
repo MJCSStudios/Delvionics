@@ -364,6 +364,25 @@ function createEditor() {
             started = false;
         };
         p.append(label('Display label'), input);
+        p.append(
+            label('Tile height'),
+            row(
+                ...(
+                    [
+                        [1, 'Full'],
+                        [0.5, 'Half'],
+                    ] satisfies [number, string][]
+                ).map(([height, title]) => {
+                    const b = btn(
+                        title,
+                        () => change(() => (t.height = height)),
+                        (t.height ?? 1) === height ? 'chosen' : '',
+                    );
+                    b.setAttribute('aria-pressed', String((t.height ?? 1) === height));
+                    return b;
+                }),
+            ),
+        );
         if (!group) {
             p.append(
                 label('Tile width'),

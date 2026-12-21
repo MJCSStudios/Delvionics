@@ -33,10 +33,11 @@ public sealed class LayoutTests
             string tablet = first.Register("Tablet");
             Guid second = first.Find(tablet)!.Id;
             Assert.Null(first.ReadDashboard(id)!.Layout);
-            Assert.Equal(1, first.WriteDashboard(id, Example(Speed, Gear))!.Revision);
+            Assert.Equal(1, first.WriteDashboard(id, Example(Speed with { Height = 0.5 }, Gear))!.Revision);
             Assert.True(first.Rename(id, "A"));
             DeviceStore restored = new(temp.FullName);
             Assert.Equal(Gear, restored.ReadDashboard(id)!.Layout!.Pages[0].Tiles[1]);
+            Assert.Equal(0.5, restored.ReadDashboard(id)!.Layout!.Pages[0].Tiles[0].Height);
             Assert.Null(restored.ReadDashboard(second)!.Layout);
             Assert.Equal(1, restored.WriteDashboard(second, Example(Gear))!.Revision);
             restored.Register("Replacement", tablet);
@@ -79,7 +80,7 @@ public sealed class LayoutTests
         Assert.False(new LayoutSnapshot(0, new DashboardLayout(1, [null!])).Valid());
         Assert.False(new LayoutSnapshot(0, new DashboardLayout(2, Example().Layout!.Pages)).Valid());
         DashboardTile[] invalid = [null!, Gear with { Kind = "script" }, Gear with { Key = "v x" },
-            Gear with { Width = 4 }, Gear with { Color = 5 }, Gear with { Label = " " },
+            Gear with { Height = 0 }, Gear with { Height = 2 }, Gear with { Width = 4 }, Gear with { Color = 5 }, Gear with { Label = " " },
             Gear with { Label = "Break\nline" }, Gear with { Icon = "<svg>" }, Gear with { Key = null! }];
         foreach (DashboardTile tile in invalid) Assert.False(Example(tile).Valid());
     }
