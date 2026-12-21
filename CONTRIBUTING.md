@@ -23,7 +23,7 @@ Use Windows, the .NET 10 SDK, PowerShell 7 and Node.js 24 (the version used by C
    git switch -c fix/describe-your-change upstream/main
    ```
 
-3. Restore, build and test:
+3. Restore, build and test (the build runs locked npm restore and TypeScript compilation automatically):
 
    ```powershell
    dotnet restore MJCS.Delvionics.slnx --locked-mode

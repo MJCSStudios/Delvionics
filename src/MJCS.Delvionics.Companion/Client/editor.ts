@@ -1,40 +1,34 @@
 'use strict';
 // All edits apply to a detached draft. The live layout changes only after a successful save.
-(() => {
-  const $ = (s) => document.querySelector(s),
+function createEditor() {
+  const $ = <S extends string>(s: S) => document.querySelector(s) as DeckElement<S>,
     clone = structuredClone;
-  let api,
-    draft,
-    at,
-    index,
-    library,
-    kind,
-    history,
-    opened,
-    drag,
-    epoch = 0,
-    busy = false;
-  const page = () => draft.pages[at],
+  let api: EditorCallbacks;
+  let draft: DeckLayout | null = null;
+  let at: number, index: number, library: boolean, kind: string,
+    history: [DeckLayout, number, number][], opened: boolean, drag: TileDrag | null = null;
+  let epoch = 0, busy = false;
+  const page = () => draft!.pages[at],
     tiles = () => page().tiles,
     current = () => tiles()[index];
   const panel = () => $('.ed-panel'),
     dialog = () => $('dialog');
 
   const colors = ['#54e3da', '#62baff', '#bc9aff', '#ffb354', '#ff808a'];
-  function node(tag, cls = '', ...children) {
+  function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
     el.className = cls;
     el.append(...children);
     return el;
   }
-  const row = (...children) => node('div', 'ed-row', ...children);
-  const label = (text) => node('label', 'ed-label', text);
-  function svg(key) {
+  const row = (...children: (Node | string)[]) => node('div', 'ed-row', ...children);
+  const label = (text: string) => node('label', 'ed-label', text);
+  function svg(key: string) {
     const el = node('span');
     el.innerHTML = api.icon(key);
     return el.firstElementChild || el;
   }
-  function btn(text, run, cls = '', id = '', disabled = false) {
+  function btn(text: Node | string, run: (event: MouseEvent) => unknown, cls = '', id = '', disabled = false) {
     const b = node('button', 'ed-btn ' + cls, text);
     b.type = 'button';
     b.onclick = run;
@@ -42,7 +36,7 @@
     if (id) b.id = id;
     return b;
   }
-  function field(value, length, title) {
+  function field(value: string, length: number, title: string) {
     const el = node('input', 'ed-field');
     el.value = value;
     el.maxLength = length;
@@ -54,29 +48,29 @@
     el.setAttribute('role', 'status');
     return el;
   }
-  function report(text) {
+  function report(text: string) {
     $('.ed-note').textContent = text;
     $('.ed-note').scrollIntoView({ block: 'nearest' });
   }
   function log() {
-    history.push([clone(draft), at, index]);
+    history.push([clone(draft!), at, index]);
     if (history.length > 40) history.shift();
     $('#ed-undo').disabled = false;
   }
   function undo() {
     if (history.length) {
-      [draft, at, index] = history.pop();
+      [draft, at, index] = history.pop()!;
       library = !current();
       opened = false;
       render();
     }
   }
-  function change(fn) {
+  function change(fn: () => unknown) {
     log();
     fn();
     render();
   }
-  function go(i) {
+  function go(i: number) {
     at = i;
     index = 0;
     library = !current();
@@ -84,13 +78,13 @@
     render();
     scrollTo(0, 0);
   }
-  function choose(i) {
+  function choose(i: number) {
     index = i;
     library = false;
     opened = true;
     drawPanel();
   }
-  function add(t) {
+  function add(t: DeckTile) {
     if (tiles().length >= 48) {
       opened = false;
       drawPanel();
@@ -105,7 +99,7 @@
     });
     $('.ed-picked')?.scrollIntoView({ block: 'nearest' });
   }
-  function move(from, to) {
+  function move(from: number, to: number) {
     if (from === to || to < 0 || to >= tiles().length) return;
     change(() => {
       tiles().splice(to, 0, ...tiles().splice(from, 1));
@@ -123,9 +117,9 @@
     for (const area of [main, nav, header]) area.inert = true;
     $('#ed-save').textContent = 'Saving…';
     try {
-      await api.save(clone(draft), at);
+      await api.save(clone(draft!), at);
     } catch (e) {
-      if (version === epoch) report(e.message || 'Could not save. Your draft is still open.');
+      if (version === epoch) report((e !== null && typeof e === 'object' && 'message' in e && typeof e.message === 'string') ? e.message : 'Could not save. Your draft is still open.');
     } finally {
       if (version === epoch) {
         busy = false;
@@ -143,7 +137,7 @@
       btn('Save', save, 'primary', 'ed-save'),
     );
     controls.classList.add('ed-tools');
-    controls.querySelector('#ed-undo').setAttribute('aria-label', 'Undo');
+    controls.querySelector<HTMLElement>('#ed-undo')!.setAttribute('aria-label', 'Undo');
     $('.ed-tools')?.remove();
     $('header>div').append(controls);
     const title = row(
@@ -180,7 +174,7 @@
     $('main').replaceChildren(title, note(), body);
     tiles().forEach((t, i) => {
       const b = window.deckWidgets.create(t, true);
-      b.dataset.pos = i;
+      b.dataset.pos = String(i);
       b.append(node('span', 'ed-handle'));
       b.onpointerdown = (e) => begin(e, b, i);
       b.onclick = (e) => {
@@ -203,29 +197,29 @@
       );
     const nav = $('nav div');
     nav.replaceChildren(
-      ...draft.pages.map((p, i) => {
+      ...draft!.pages.map((p, i) => {
         const b = node('button', at === i ? 'active' : '', svg(p.icon), node('span', '', p.name));
         b.setAttribute('aria-current', at === i ? 'page' : 'false');
         b.onclick = () => go(i);
         return b;
       }),
     );
-    if (draft.pages.length < 10) {
+    if (draft!.pages.length < 10) {
       const b = node('button', '', node('span', '', '＋'), node('span', '', 'New'));
       b.onclick = () => screenForm();
       nav.append(b);
     }
-    const active = nav.querySelector('.active');
+    const active = nav.querySelector<HTMLElement>('.active')!;
     nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.clientWidth) / 2;
     refresh(api.snapshot());
     drawPanel();
     window.deckAccessibility?.restore(focused);
   }
-  function refresh(snapshot) {
+  function refresh(snapshot: DeckState) {
     if (!draft) return;
     $('.ed-grid')
-      ?.querySelectorAll('[data-pos]')
-      .forEach((b) => window.deckWidgets.update(b, tiles()[+b.dataset.pos], snapshot, true));
+      ?.querySelectorAll<HTMLButtonElement>('[data-pos]')
+      .forEach((b) => window.deckWidgets.update(b, tiles()[Number(b.dataset.pos)], snapshot, true));
   }
   function drawPanel() {
     const focused = window.deckAccessibility?.capture(panel());
@@ -243,8 +237,8 @@
     p.classList.toggle('open', opened);
     p.scrollTop = 0;
     document
-      .querySelectorAll('.ed-grid [data-pos]')
-      .forEach((b) => b.classList.toggle('ed-picked', !library && +b.dataset.pos === index));
+      .querySelectorAll<HTMLButtonElement>('.ed-grid [data-pos]')
+      .forEach((b) => b.classList.toggle('ed-picked', !library && Number(b.dataset.pos) === index));
     const mobileHead = row(
       node('h2', 'ed-fill', library ? 'Add a tile' : 'Edit tile'),
       btn('Done', close, 'subtle'),
@@ -272,7 +266,7 @@
     window.deckAccessibility?.sheet(p, opened);
     window.deckAccessibility?.restore(focused, p);
   }
-  function showLibrary(p) {
+  function showLibrary(p: HTMLElement) {
     const tabs = row(
       ...['action', 'widget'].map((k) =>
         btn(
@@ -322,7 +316,7 @@
       list,
     );
   }
-  function properties(p, t) {
+  function properties(p: HTMLElement, t: DeckTile) {
     const group = t.kind === 'widget' && t.key === 'status';
     p.append(
       node('h2', 'ed-row', svg(t.icon), t.label),
@@ -340,7 +334,7 @@
         t.label = input.value.trim();
         const b = $('.ed-picked');
         const replacement = window.deckWidgets.create(t, true);
-        replacement.dataset.pos = index;
+        replacement.dataset.pos = String(index);
         replacement.onpointerdown = (e) => begin(e, replacement, index);
         const n = index;
         replacement.onclick = () => choose(n);
@@ -360,7 +354,7 @@
         label('Tile width'),
         row(
           ...[1, 2, 3].map((w) =>
-            btn(w + ' × 1', () => change(() => (t.width = w)), t.width === w ? 'chosen' : ''),
+            btn(w + ' wide', () => change(() => (t.width = w)), t.width === w ? 'chosen' : ''),
           ),
         ),
       );
@@ -405,13 +399,13 @@
       ),
     );
   }
-  function iconPicker(selected, onchange) {
+  function iconPicker(selected: string, onchange: (key: string) => void) {
     const group = node('div', 'ed-picker');
     for (const key of api.icons) {
       const b = btn(
         svg(key),
         () => {
-          group.querySelector('.chosen')?.classList.remove('chosen');
+          group.querySelector<HTMLElement>('.chosen')?.classList.remove('chosen');
           b.classList.add('chosen');
           window.deckAccessibility?.choices(group);
           onchange(key);
@@ -424,7 +418,7 @@
     return group;
   }
 
-  function modal(title, ...children) {
+  function modal(title: string, ...children: (Node | string)[]) {
     const d = dialog();
     window.deckAccessibility?.beginDialog(d);
     d.classList.add('ed-modal');
@@ -440,26 +434,26 @@
   function screens() {
     const d = dialog(),
       status = note();
-    function reorder(i, j) {
+    function reorder(i: number, j: number) {
       const selected = page();
       change(() => {
-        draft.pages.splice(j, 0, ...draft.pages.splice(i, 1));
-        at = draft.pages.indexOf(selected);
+        draft!.pages.splice(j, 0, ...draft!.pages.splice(i, 1));
+        at = draft!.pages.indexOf(selected);
       });
       screens();
     }
-    const rows = draft.pages.map((p, i) => {
+    const rows = draft!.pages.map((p, i) => {
       const b = btn(p.name, () => screenForm(i), 'ed-fill subtle');
       b.prepend(svg(p.icon));
       const prev = btn('‹', () => reorder(i, i - 1), 'subtle', '', !i);
-      const next = btn('›', () => reorder(i, i + 1), 'subtle', '', i === draft.pages.length - 1);
+      const next = btn('›', () => reorder(i, i + 1), 'subtle', '', i === draft!.pages.length - 1);
       prev.setAttribute('aria-label', 'Move earlier');
       next.setAttribute('aria-label', 'Move later');
       const r = row(
         b,
         prev,
         next,
-        btn('Copy', () => screenForm(-1, i), 'subtle', '', draft.pages.length >= 10),
+        btn('Copy', () => screenForm(-1, i), 'subtle', '', draft!.pages.length >= 10),
       );
       r.classList.add('ed-list');
       return r;
@@ -472,9 +466,9 @@
     file.style.display = 'none';
     file.onchange = async () => {
       const version = epoch;
-      if (!file.files.length) return;
+      if (!file.files!.length) return;
       try {
-        const incoming = await api.importFile(file.files[0]);
+        const incoming = await api.importFile(file.files![0]);
         if (version !== epoch || !file.isConnected || !d.open) return;
         modal(
           'Import layout?',
@@ -492,7 +486,7 @@
           ),
         );
       } catch (e) {
-        status.textContent = e.message || 'Invalid file.';
+        status.textContent = (e !== null && typeof e === 'object' && 'message' in e && typeof e.message === 'string') ? e.message : 'Invalid file.';
       } finally {
         file.value = '';
       }
@@ -501,8 +495,8 @@
       'Manage screens',
       node('p', '', 'Tap a name to edit it. Use the arrows to change tab order.'),
       ...rows,
-      node('p', '', draft.pages.length + ' of 10 screens'),
-      btn('+ New screen', () => screenForm(), 'primary ed-full', '', draft.pages.length >= 10),
+      node('p', '', draft!.pages.length + ' of 10 screens'),
+      btn('+ New screen', () => screenForm(), 'primary ed-full', '', draft!.pages.length >= 10),
       node('hr'),
       row(
         btn('Import JSON', () => file.click(), 'ed-fill'),
@@ -510,9 +504,9 @@
           'Export JSON',
           () => {
             try {
-              api.exportFile(clone(draft));
+              api.exportFile(clone(draft!));
             } catch (e) {
-              status.textContent = e.message;
+              status.textContent = (e !== null && typeof e === 'object' && 'message' in e && typeof e.message === 'string') ? e.message : 'Could not read layout.';
             }
           },
           'ed-fill',
@@ -544,13 +538,13 @@
   }
   function screenForm(i = -1, copy = -1) {
     const d = dialog(),
-      p = draft.pages[i],
-      source = draft.pages[copy];
+      p = draft!.pages[i],
+      source = draft!.pages[copy];
     const name = field(p?.name || (source ? source.name.slice(0, 15) + ' copy' : ''), 20, 'Screen name');
 
     name.placeholder = 'e.g. Landing';
     const templates = api.templates(),
-      items = [null, ...templates, ...draft.pages];
+      items = [null, ...templates, ...draft!.pages];
     const select = node('select', 'ed-field');
     items.forEach((s, j) =>
       select.append(
@@ -585,9 +579,9 @@
           p.name = value;
           p.icon = symbol;
         } else
-          draft.pages.push({ name: value, icon: symbol, tiles: clone(items[+select.value]?.tiles || []) });
+          draft!.pages.push({ name: value, icon: symbol, tiles: clone(items[+select.value]?.tiles || []) });
         d.close();
-        go(p ? i : draft.pages.length - 1);
+        go(p ? i : draft!.pages.length - 1);
       },
       'primary ed-full',
     );
@@ -610,22 +604,22 @@
             'Reset this screen',
             () => {
               log();
-              draft.pages[i] = clone(base);
+              draft!.pages[i] = clone(base);
               d.close();
               go(i);
             },
             'ed-full subtle',
           ),
         );
-      if (draft.pages.length > 1)
+      if (draft!.pages.length > 1)
         d.append(
           btn(
             'Remove screen',
             () => {
               log();
-              draft.pages.splice(i, 1);
+              draft!.pages.splice(i, 1);
               d.close();
-              go(Math.min(i, draft.pages.length - 1));
+              go(Math.min(i, draft!.pages.length - 1));
             },
             'ed-full subtle danger',
           ),
@@ -633,16 +627,16 @@
     }
   }
   // Pointer capture keeps the drop active across gaps. Only handles capture touch scrolling.
-  function begin(e, b, i) {
-    if (drag || e.button !== 0 || (e.pointerType === 'touch' && !e.target.closest('.ed-handle'))) return;
-    const d = (drag = { id: e.pointerId, i, b, x: e.clientX, y: e.clientY, r: b.getBoundingClientRect() });
+  function begin(e: PointerEvent, b: HTMLButtonElement, i: number) {
+    if (drag || e.button !== 0 || (e.pointerType === 'touch' && !(e.target as Element).closest('.ed-handle'))) return;
+    const d: TileDrag = (drag = { id: e.pointerId, i, b, x: e.clientX, y: e.clientY, r: b.getBoundingClientRect() });
     b.setPointerCapture(d.id);
     b.onpointermove = (moveEvent) => {
       if (drag !== d || moveEvent.pointerId !== d.id) return;
       const { clientX: x, clientY: y } = moveEvent;
       if (!d.ghost && Math.hypot(x - d.x, y - d.y) < 7) return;
       if (!d.ghost) {
-        d.ghost = b.cloneNode(true);
+        d.ghost = b.cloneNode(true) as HTMLButtonElement;
         d.ghost.classList.add('ed-ghost');
         d.ghost.removeAttribute('data-pos');
         d.ghost.inert = true;
@@ -667,14 +661,14 @@
       if (d.ghost) {
         b.addEventListener('click', suppress, { capture: true, once: true });
         setTimeout(() => b.removeEventListener('click', suppress, true), 120);
-        if (d.dest) move(i, +d.dest.dataset.pos);
+        if (d.dest) move(i, Number(d.dest.dataset.pos));
       }
     };
     b.onpointercancel = b.onlostpointercapture = () => {
       if (drag === d) clearDrag();
     };
   }
-  function suppress(e) {
+  function suppress(e: Event) {
     e.stopImmediatePropagation();
     e.preventDefault();
   }
@@ -684,13 +678,13 @@
     drag?.b.classList.remove('ed-moving');
     drag = null;
   }
-  function escape(e) {
+  function escape(e: KeyboardEvent) {
     if (e.key === 'Escape' && !dialog().open && opened) {
       opened = false;
       drawPanel();
     }
   }
-  function start(layout, pageIndex, callbacks) {
+  function start(layout: DeckLayout, pageIndex: number, callbacks: EditorCallbacks) {
     stop();
     api = callbacks;
     draft = clone(layout);
@@ -698,7 +692,7 @@
     history = [];
     document.body.classList.add('ed-editing');
     document.addEventListener('keydown', escape);
-    go(Math.max(0, Math.min(pageIndex, draft.pages.length - 1)));
+    go(Math.max(0, Math.min(pageIndex, draft!.pages.length - 1)));
   }
   function stop() {
     if (!draft) return;
@@ -718,5 +712,6 @@
       d.replaceChildren();
     }
   }
-  window.deckEditor = { start, refresh, stop };
-})();
+  return { start, refresh, stop };
+}
+window.deckEditor = createEditor();

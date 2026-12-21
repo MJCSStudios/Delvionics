@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "lib": [
+      "ES2022",
+      "WebWorker"
+    ],
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true,
+    "forceConsistentCasingInFileNames": true,
+    "rootDir": "src/MJCS.Delvionics.Companion/Client",
+    "outDir": "src/MJCS.Delvionics.Companion/wwwroot"
+  },
+  "include": [
+    "src/MJCS.Delvionics.Companion/Client/sw.ts"
+  ],
+  "exclude": []
+}

@@ -73,6 +73,8 @@ jobs:
         if: steps.version.outputs.published != 'true'
         with:
           node-version: '24'
+          cache: npm
+      # dotnet test/publish compile the TypeScript sources before packaging the executable.
       - name: Verify automatic release versioning
         if: steps.version.outputs.published != 'true'
         shell: pwsh
