@@ -7,6 +7,36 @@ namespace MJCS.Delvionics.Companion.GameIntegration;
 /// <summary>Read only the telemetry attribute from the default game profile, newest client first.</summary>
 public static class GameProfile
 {
+    /// <summary>Read the optional custom installation root without exposing profile contents.</summary>
+    public static string? Installation(string directory)
+    {
+        try
+        {
+            string file = Path.Combine(directory, "game-path.txt");
+            return File.Exists(file) ? File.ReadAllText(file).Trim() : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Save a StarCitizen root containing a supported channel, or clear the override.</summary>
+    public static void SaveInstallation(string directory, string path)
+    {
+        string root = path.Trim();
+        string file = Path.Combine(directory, "game-path.txt");
+        if (root.Length == 0)
+        {
+            File.Delete(file);
+            return;
+        }
+        if (!Path.IsPathFullyQualified(root) ||
+            !new[] { "LIVE", "PTU", "EPTU" }.Any(channel => Directory.Exists(Path.Combine(root, channel))))
+            throw new ArgumentException("Choose the StarCitizen folder containing LIVE, PTU or EPTU.", nameof(path));
+        File.WriteAllText(file, Path.GetFullPath(root));
+    }
+
     /// <summary>Prefer the running game, then a custom installation, then the standard installation.</summary>
     public static string? Discover(string directory) => Discover(directory, ActiveChannel,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Roberts Space Industries", "StarCitizen"));
