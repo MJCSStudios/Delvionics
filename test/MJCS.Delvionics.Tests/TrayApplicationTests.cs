@@ -16,6 +16,55 @@ namespace MJCS.Delvionics.Tests;
 [Collection(DesktopCollection.Name)]
 public sealed class TrayApplicationTests
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    /// <summary>Hide signals and a user close preserve service and pairing; activation remains available.</summary>
+    [Fact]
+    public void HideAndUserCloseKeepDashboardRunning() => WinFormsTest.Run(async () =>
+    {
+        using Fixture fixture = new(new TrayApplicationServices { ShowTrayIcon = false, DiscoverProfile = () => null });
+        await fixture.Ready();
+        Assert.False(fixture.Application.Window.Visible);
+        string link = Assert.Single(fixture.Runtime.Links()).PrivateLink;
+        Assert.True(SingleInstance.SignalExisting(fixture.InstanceName));
+        await WinFormsTest.WaitFor(() => fixture.Application.Window.Visible);
+        Assert.True(SingleInstance.SignalHide(fixture.InstanceName));
+        await WinFormsTest.WaitFor(() => !fixture.Application.Window.Visible);
+        Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
+        Assert.Equal(link, Assert.Single(fixture.Runtime.Links()).PrivateLink);
+        Assert.True(SingleInstance.SignalExisting(fixture.InstanceName));
+        await WinFormsTest.WaitFor(() => fixture.Application.Window.Visible);
+        fixture.Application.Window.Close();
+        Assert.False(fixture.Application.Window.Visible);
+        Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
+        string log = File.ReadAllText(Path.Combine(fixture.Directory, "tray-lifecycle.log"));
+        Assert.Contains("show source=activation", log);
+        Assert.Contains("hide source=command", log);
+        Assert.Contains("hide source=window-close", log);
+        Assert.Contains("close reason=UserClosing", log);
+        fixture.DisposeApplication();
+        fixture.Application.Dispose();
+        Assert.Equal(ServiceState.Stopped, fixture.Runtime.Status.Service);
+    });
+
+    /// <summary>An external WM_CLOSE keeps its task-manager shutdown semantics, with repeatable cleanup.</summary>
+    [Fact]
+    public void ExternalCloseQuitsAndDisposalIsRepeatable() => WinFormsTest.Run(async () =>
+    {
+        using Fixture fixture = new(new TrayApplicationServices { ShowTrayIcon = false, DiscoverProfile = () => null });
+        await fixture.Ready();
+        fixture.Application.ShowWindow();
+        TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.Application.ThreadExit += (_, _) => exited.TrySetResult();
+        SendMessage(fixture.Application.Window.Handle, 0x0010, IntPtr.Zero, IntPtr.Zero);
+        await exited.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(ServiceState.Stopped, fixture.Runtime.Status.Service);
+        Assert.Contains("close reason=TaskManagerClosing", File.ReadAllText(Path.Combine(fixture.Directory, "tray-lifecycle.log")));
+        fixture.DisposeApplication();
+        fixture.Application.Dispose();
+    });
+
     /// <summary>A configured passphrase wins without reading the profile; activation and quit use the real instance signals.</summary>
     [Fact]
     public void ConfiguredStartupActivationAndQuit() => WinFormsTest.Run(async () =>

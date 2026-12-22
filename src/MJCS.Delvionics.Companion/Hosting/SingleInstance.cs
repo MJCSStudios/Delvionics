@@ -15,14 +15,17 @@ public sealed class SingleInstance : IDisposable
     private SingleInstance? compatibilityInstance;
     private readonly EventWaitHandle activation;
     private readonly EventWaitHandle quit;
+    private readonly EventWaitHandle hide;
+    private RegisteredWaitHandle? hideRegistration;
     private RegisteredWaitHandle? registration;
     private RegisteredWaitHandle? quitRegistration;
 
-    private SingleInstance(Mutex mutex, EventWaitHandle activation, EventWaitHandle quit)
+    private SingleInstance(Mutex mutex, EventWaitHandle activation, EventWaitHandle quit, EventWaitHandle hide)
     {
         this.mutex = mutex;
         this.activation = activation;
         this.quit = quit;
+        this.hide = hide;
     }
 
     /// <summary>Claim the instance, or return null when another process already owns it.</summary>
@@ -54,7 +57,8 @@ public sealed class SingleInstance : IDisposable
         }
         EventWaitHandle activation = new(false, EventResetMode.AutoReset, name + ".Show");
         EventWaitHandle quit = new(false, EventResetMode.AutoReset, name + ".Quit");
-        SingleInstance instance = new(mutex, activation, quit);
+        EventWaitHandle hide = new(false, EventResetMode.AutoReset, name + ".Hide");
+        SingleInstance instance = new(mutex, activation, quit, hide);
         if (compatibilityName is not null)
         {
             instance.compatibilityInstance = TryAcquire(compatibilityName);
@@ -88,6 +92,22 @@ public sealed class SingleInstance : IDisposable
         using (existing) return existing.Set();
     }
 
+    /// <summary>Ask a running instance to hide its window without stopping the server.</summary>
+    public static bool SignalHide(string name = DefaultName)
+    {
+        if (!EventWaitHandle.TryOpenExisting(name + ".Hide", out EventWaitHandle? existing))
+            return name == DefaultName && SignalHide(LegacyBranding.InstanceName);
+        using (existing) return existing.Set();
+    }
+
+    /// <summary>Invoke the callback whenever a hide helper signals this instance.</summary>
+    public void OnHide(Action callback)
+    {
+        compatibilityInstance?.OnHide(callback);
+        hideRegistration?.Unregister(null);
+        hideRegistration = ThreadPool.RegisterWaitForSingleObject(hide, (_, _) => callback(), null, Timeout.Infinite, executeOnlyOnce: false);
+    }
+
     /// <summary>Invoke <paramref name="callback"/> on a thread-pool thread when a <c>--quit</c> launch signals.</summary>
     public void OnQuit(Action callback)
     {
@@ -112,6 +132,8 @@ public sealed class SingleInstance : IDisposable
         quitRegistration?.Unregister(null);
         activation.Dispose();
         quit.Dispose();
+        hideRegistration?.Unregister(null);
+        hide.Dispose();
         try
         {
             mutex.ReleaseMutex();
