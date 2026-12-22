@@ -153,6 +153,38 @@ public sealed class GameTests
         Assert.False(state.Breathable);
     }
 
+    /// <summary>Radar sentinel and invalid distances are unavailable; real distances, including zero, survive.</summary>
+    [Theory]
+    [InlineData(float.MaxValue, null)]
+    [InlineData(float.MinValue, null)]
+    [InlineData(float.NaN, null)]
+    [InlineData(float.PositiveInfinity, null)]
+    [InlineData(float.NegativeInfinity, null)]
+    [InlineData(-1f, null)]
+    [InlineData(0f, 0d)]
+    [InlineData(99.5f, 99.5d)]
+    [InlineData(1000000f, 1000000d)]
+    public void MapsRadarAltitude(float reading, double? expected)
+    {
+        TelemetryStreamResponse frame = Sample();
+        frame.Vehicle = new VehicleFrame
+        {
+            State = new VehicleState
+            {
+                Flight = new VehicleFlight
+                {
+                    Instruments = new VehicleFlightInstruments { RadarAltitude = reading }
+                }
+            }
+        };
+
+        TelemetryMapper mapper = new();
+        Assert.Null(mapper.Map(Sample(), []).RadarAltitude);
+        Assert.Equal(expected, mapper.Map(frame, []).RadarAltitude);
+        frame.Vehicle.State.Flight.Instruments.RadarAltitude = 42;
+        Assert.Equal(42, mapper.Map(frame, []).RadarAltitude);
+    }
+
     /// <summary>Without a player frame every player reading is unknown. Broken gauges never become a false zero.</summary>
     [Fact]
     public void PlayerReadingsMissingOrInvalid()
