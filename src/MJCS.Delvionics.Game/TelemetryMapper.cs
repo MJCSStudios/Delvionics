@@ -109,7 +109,7 @@ internal sealed class TelemetryMapper
             Heading = Finite(gauges?.Heading),
             Speed = Finite(gauges?.Speed),
             Altitude = gauges?.HasAltitude == true ? Finite(gauges.Altitude) : null,
-            RadarAltitude = Finite(gauges?.RadarAltitude),
+            RadarAltitude = RadarDistance(gauges?.RadarAltitude),
             VerticalSpeed = Finite(gauges?.VerticalSpeedIndicator),
             Density = Finite(gauges?.AtmosphericDensity),
             BoostOutput = gauges?.Boost?.Engaged == true ? Percent(gauges.Boost.Output) : null,
@@ -147,6 +147,12 @@ internal sealed class TelemetryMapper
 
     // Preserve a missing reading instead of turning it into a false critical condition.
     private static double? Finite(float? value) => value is float number && float.IsFinite(number) ? number : null;
+
+    // The game can report float.MaxValue when radar has no surface distance.
+    // It is finite, but must remain an unavailable reading in the dashboard.
+    private static double? RadarDistance(float? value) =>
+        value is float number && float.IsFinite(number) && number >= 0 && number < float.MaxValue ? number : null;
+
     private static double? Percent(float? ratio) =>
         Finite(ratio) is double number ? Math.Round(Math.Clamp(number, 0, 1) * 100, 3) : null;
     private static string Name(LocationName? place) =>
