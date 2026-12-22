@@ -170,14 +170,14 @@ internal sealed class TrayApplication : ApplicationContext
     }
 
     /// <summary>Save the installation override and immediately retry telemetry discovery.</summary>
-    private async Task ChooseGameInstallationAsync()
+    internal async Task ChooseGameInstallationAsync()
     {
         if (prompting || quitting) return;
         prompting = true;
         try
         {
             using GameInstallationForm dialog = new(AppContext.BaseDirectory);
-            if (dialog.ShowDialog(form) != DialogResult.OK) return;
+            if (services.ShowGameInstallation(dialog, form) != DialogResult.OK) return;
             string? profile = await Task.Run(services.DiscoverProfile);
             if (quitting) return;
             if (profile is not null)
