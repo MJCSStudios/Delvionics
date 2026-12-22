@@ -28,7 +28,7 @@ public sealed class DialogTests
             Assert.Equal(DialogResult.None, form.DialogResult);
             Assert.True(form.Visible);
             Assert.Equal(original, Companion.GameIntegration.GameProfile.Installation(directory.FullName));
-            Assert.Contains(WinFormsTest.Descendants(form), control => control.Text.StartsWith("Choose the StarCitizen folder"));
+            Assert.Contains(WinFormsTest.Descendants(form), control => control.Text == "Choose the StarCitizen folder containing LIVE, PTU or EPTU.");
             input.Text = replacement;
             Assert.IsType<Button>(form.AcceptButton).PerformClick();
             Assert.Equal(DialogResult.OK, form.DialogResult);
