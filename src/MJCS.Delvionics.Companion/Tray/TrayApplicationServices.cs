@@ -17,6 +17,8 @@ internal sealed class TrayApplicationServices
     internal Func<string, IGameClient> CreateGameClient { get; init; } = phrase => new GameClient(phrase);
     internal Func<PassphraseForm, IWin32Window?, DialogResult> ShowPassphrase { get; init; } =
         (dialog, owner) => owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+    internal Func<GameInstallationForm, IWin32Window, DialogResult> ShowGameInstallation { get; init; } =
+        (dialog, owner) => dialog.ShowDialog(owner);
 
     /// <summary>Desktop and persistence boundaries remain replaceable without touching the user's Windows settings.</summary>
     internal string? Executable { get; init; } = Environment.ProcessPath;

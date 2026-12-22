@@ -7,6 +7,60 @@ namespace MJCS.Delvionics.Tests;
 [Collection(DesktopCollection.Name)]
 public sealed class DialogTests
 {
+    /// <summary>Invalid Save stays open, preserves the override, and allows a corrected selection.</summary>
+    [Fact]
+    public void InstallationRejectsInvalidSaveAndAcceptsCorrection() => WinFormsTest.Run(() =>
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("delvionics-install-dialog-");
+        try
+        {
+            string original = Path.Combine(directory.FullName, "original");
+            string replacement = Path.Combine(directory.FullName, "replacement");
+            Directory.CreateDirectory(Path.Combine(original, "LIVE"));
+            Directory.CreateDirectory(Path.Combine(replacement, "PTU"));
+            Companion.GameIntegration.GameProfile.SaveInstallation(directory.FullName, original);
+            using GameInstallationForm form = new(directory.FullName);
+            WinFormsTest.Show(form);
+            TextBox input = Assert.Single(WinFormsTest.Descendants(form).OfType<TextBox>());
+            Assert.Equal(original, input.Text);
+            input.Text = "relative-install";
+            Assert.IsType<Button>(form.AcceptButton).PerformClick();
+            Assert.Equal(DialogResult.None, form.DialogResult);
+            Assert.True(form.Visible);
+            Assert.Equal(original, Companion.GameIntegration.GameProfile.Installation(directory.FullName));
+            Assert.Contains(WinFormsTest.Descendants(form), control => control.Text == "Choose the StarCitizen folder containing LIVE, PTU or EPTU.");
+            input.Text = replacement;
+            Assert.IsType<Button>(form.AcceptButton).PerformClick();
+            Assert.Equal(DialogResult.OK, form.DialogResult);
+            Assert.Equal(replacement, Companion.GameIntegration.GameProfile.Installation(directory.FullName));
+        }
+        finally { directory.Delete(true); }
+    });
+
+    /// <summary>Use default changes only the input until Save; cancelling preserves the installation override.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InstallationResetRequiresSave(bool save) => WinFormsTest.Run(() =>
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("delvionics-install-reset-");
+        try
+        {
+            string installation = Path.Combine(directory.FullName, "StarCitizen");
+            Directory.CreateDirectory(Path.Combine(installation, "LIVE"));
+            Companion.GameIntegration.GameProfile.SaveInstallation(directory.FullName, installation);
+            using GameInstallationForm form = new(directory.FullName);
+            WinFormsTest.Show(form);
+            Assert.Single(WinFormsTest.Descendants(form).OfType<Button>(), button => button.Text == "Use default").PerformClick();
+            Assert.Equal(string.Empty, Assert.Single(WinFormsTest.Descendants(form).OfType<TextBox>()).Text);
+            Assert.Equal(installation, Companion.GameIntegration.GameProfile.Installation(directory.FullName));
+            Assert.IsType<Button>(save ? form.AcceptButton : form.CancelButton).PerformClick();
+            Assert.Equal(save ? DialogResult.OK : DialogResult.Cancel, form.DialogResult);
+            Assert.Equal(save ? null : installation, Companion.GameIntegration.GameProfile.Installation(directory.FullName));
+        }
+        finally { directory.Delete(true); }
+    });
+
     /// <summary>Invalid input keeps the dialog open and explains how to correct it.</summary>
     [Theory]
     [InlineData("")]
