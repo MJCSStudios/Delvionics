@@ -53,7 +53,9 @@ public sealed class DesktopTests
             Assert.False(shown.IsSet);
             Assert.False(quit.IsSet);
         }
-        Assert.False(SingleInstance.SignalHide(name));
+        // Unregister(null) releases the registered wait's handle asynchronously.
+        Assert.True(SpinWait.SpinUntil(() => !SingleInstance.SignalHide(name), TimeSpan.FromSeconds(5)),
+            "The hide event must disappear after registered-wait cleanup completes.");
     }
 
     /// <summary>The tray switch is removed before listener validation so --bind keeps its strict rules.</summary>
