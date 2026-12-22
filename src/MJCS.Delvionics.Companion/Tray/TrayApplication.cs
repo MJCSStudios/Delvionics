@@ -29,6 +29,7 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly string settingsDirectory;
     private string? network;
     private bool prompting;
+    private int clientRevision;
     private bool balloonOffersPassphrase;
     private bool balloonOffersUpdate;
     private bool quitting;
@@ -141,6 +142,7 @@ internal sealed class TrayApplication : ApplicationContext
     /// <summary>Prefer the environment value, then the game profile. Without either, run with telemetry off.</summary>
     private async Task InitializeAsync(string? configured)
     {
+        int revision = clientRevision;
         if (!hidden) ShowWindow("startup");
         string? notice = null;
         if (configured is not null)
@@ -155,6 +157,8 @@ internal sealed class TrayApplication : ApplicationContext
 
         // Profile discovery touches the disk and process list. Keep it off the UI thread.
         string? profile = await Task.Run(services.DiscoverProfile);
+        // A user may have connected a different client while startup was reading the old installation.
+        if (quitting || revision != clientRevision) return;
         if (profile is not null)
         {
             await StartAsync(services.CreateGameClient(profile), notice);
@@ -233,6 +237,7 @@ internal sealed class TrayApplication : ApplicationContext
             client.Dispose();
             return;
         }
+        clientRevision++;
         form.SetMessage("Starting the dashboard…", Theme.Muted);
         string? failure = await runtime.StartAsync(client);
         if (quitting) return;
