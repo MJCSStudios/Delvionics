@@ -11,6 +11,8 @@ internal static class TrayLifecycleLog
         {
             lock (gate)
             {
+                // The first startup entry precedes creation of the other per-user settings.
+                Directory.CreateDirectory(directory);
                 string path = Path.Combine(directory, "tray-lifecycle.log");
                 if (File.Exists(path) && new FileInfo(path).Length > 64 * 1024)
                     File.Move(path, path + ".previous", overwrite: true);

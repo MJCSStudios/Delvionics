@@ -10,6 +10,21 @@ namespace MJCS.Delvionics.Tests;
 [SupportedOSPlatform("windows")]
 public sealed class DesktopTests
 {
+    /// <summary>The startup entry survives a first launch before any settings files exist.</summary>
+    [Fact]
+    public void LifecycleLogCreatesFreshSettingsDirectory()
+    {
+        DirectoryInfo root = Directory.CreateTempSubdirectory("delvionics-first-start-");
+        try
+        {
+            string directory = CompanionStorage.Open(root.FullName);
+            Assert.False(Directory.Exists(directory));
+            TrayLifecycleLog.Write(directory, "startup hidden=True");
+            Assert.Contains("startup hidden=True", File.ReadAllText(Path.Combine(directory, "tray-lifecycle.log")));
+        }
+        finally { root.Delete(true); }
+    }
+
     /// <summary>Lifecycle diagnostics retain bounded history and tolerate unavailable storage.</summary>
     [Fact]
     public void LifecycleLogRotatesAndToleratesWriteFailure()
