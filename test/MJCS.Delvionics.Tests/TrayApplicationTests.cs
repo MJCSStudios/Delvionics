@@ -166,6 +166,101 @@ public sealed class TrayApplicationTests
         Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
     });
 
+    /// <summary>Saving retries discovery and replaces the client; cancellation leaves discovery and the active client untouched.</summary>
+    [Fact]
+    public void InstallationSaveRetriesDiscoveryAndCancelKeepsCurrentClient() => WinFormsTest.Run(async () =>
+    {
+        int discoveries = 0;
+        int clients = 0;
+        bool cancel = false;
+        TrackingGame original = new();
+        TrackingGame replacement = new();
+        using Fixture fixture = new(new TrayApplicationServices
+        {
+            ShowTrayIcon = false,
+            DiscoverProfile = () => Interlocked.Increment(ref discoveries) == 1 ? "original" : "replacement",
+            CreateGameClient = phrase =>
+            {
+                clients++;
+                Assert.Equal(clients == 1 ? "original" : "replacement", phrase);
+                return clients == 1 ? original : replacement;
+            },
+            ShowGameInstallation = (_, _) => cancel ? DialogResult.Cancel : DialogResult.OK
+        });
+        await fixture.Ready();
+        string token = Assert.Single(fixture.Runtime.Links()).PrivateLink.Split('#')[1];
+        cancel = true;
+        await fixture.Application.ChooseGameInstallationAsync();
+        Assert.Equal(1, discoveries);
+        Assert.Equal(1, clients);
+        Assert.False(original.Disposed);
+        cancel = false;
+        await fixture.Application.ChooseGameInstallationAsync();
+        Assert.Equal(2, discoveries);
+        Assert.Equal(2, clients);
+        Assert.True(original.Disposed);
+        Assert.False(replacement.Disposed);
+        Assert.Equal(token, Assert.Single(fixture.Runtime.Links()).PrivateLink.Split('#')[1]);
+        cancel = true;
+        await fixture.Application.ChooseGameInstallationAsync();
+        Assert.Equal(2, discoveries);
+        Assert.Equal(2, clients);
+        Assert.False(replacement.Disposed);
+        Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
+    });
+
+    /// <summary>Late startup discovery cannot replace a client connected using the saved installation.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("old-profile")]
+    public void InstallationConnectionSurvivesLateStartupDiscovery(string? startupProfile) => WinFormsTest.Run(async () =>
+    {
+        int discoveries = 0;
+        int clients = 0;
+        using ManualResetEventSlim releaseStartup = new(false);
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource returned = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TrackingGame selected = new();
+        using Fixture fixture = new(new TrayApplicationServices
+        {
+            ShowTrayIcon = false,
+            DiscoverProfile = () =>
+            {
+                if (Interlocked.Increment(ref discoveries) != 1) return "selected-profile";
+                started.TrySetResult();
+                try
+                {
+                    if (!releaseStartup.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Startup lookup was not released.");
+                    return startupProfile;
+                }
+                finally { returned.TrySetResult(); }
+            },
+            CreateGameClient = phrase =>
+            {
+                Assert.Equal("selected-profile", phrase);
+                clients++;
+                return selected;
+            },
+            ShowGameInstallation = (_, _) => DialogResult.OK
+        });
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Application.ChooseGameInstallationAsync();
+            await fixture.Ready();
+            releaseStartup.Set();
+            await returned.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            // Let the queued startup continuation run before inspecting the active client.
+            await Task.Delay(100);
+            Assert.Equal(2, discoveries);
+            Assert.Equal(1, clients);
+            Assert.False(selected.Disposed);
+            Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
+            await WinFormsTest.WaitFor(() => fixture.Runtime.Status.Telemetry == TelemetryState.Connected);
+        }
+        finally { releaseStartup.Set(); }
+    });
+
     /// <summary>Manual input is consumed once, and a reentrant request cannot open a second prompt.</summary>
     [Fact]
     public void ManualPromptClearsInputAndPreventsReentrancy() => WinFormsTest.Run(async () =>

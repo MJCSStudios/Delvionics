@@ -29,6 +29,7 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly string settingsDirectory;
     private string? network;
     private bool prompting;
+    private int clientRevision;
     private bool balloonOffersPassphrase;
     private bool balloonOffersUpdate;
     private bool quitting;
@@ -64,6 +65,7 @@ internal sealed class TrayApplication : ApplicationContext
         _ = form.Handle;
         form.QuitRequested += (_, _) => Quit();
         form.PassphraseRequested += (_, _) => _ = PromptPassphraseAsync(null);
+        form.GameInstallationRequested += (_, _) => _ = ChooseGameInstallationAsync();
         form.RetryRequested += (_, _) => _ = InitializeAsync(configured);
         form.StartupToggled += (_, enable) => SetStartup(enable);
         form.HiddenToTray += (_, _) =>
@@ -140,6 +142,7 @@ internal sealed class TrayApplication : ApplicationContext
     /// <summary>Prefer the environment value, then the game profile. Without either, run with telemetry off.</summary>
     private async Task InitializeAsync(string? configured)
     {
+        int revision = clientRevision;
         if (!hidden) ShowWindow("startup");
         string? notice = null;
         if (configured is not null)
@@ -154,6 +157,8 @@ internal sealed class TrayApplication : ApplicationContext
 
         // Profile discovery touches the disk and process list. Keep it off the UI thread.
         string? profile = await Task.Run(services.DiscoverProfile);
+        // A user may have connected a different client while startup was reading the old installation.
+        if (quitting || revision != clientRevision) return;
         if (profile is not null)
         {
             await StartAsync(services.CreateGameClient(profile), notice);
@@ -165,6 +170,28 @@ internal sealed class TrayApplication : ApplicationContext
         {
             balloonOffersPassphrase = true;
             ShowBalloonTip(10000, "MJCS Delvionics", "Running without game telemetry. Click here to enter the passphrase.", ToolTipIcon.Info);
+        }
+    }
+
+    /// <summary>Save the installation override and immediately retry telemetry discovery.</summary>
+    internal async Task ChooseGameInstallationAsync()
+    {
+        if (prompting || quitting) return;
+        prompting = true;
+        try
+        {
+            using GameInstallationForm dialog = new(AppContext.BaseDirectory);
+            if (services.ShowGameInstallation(dialog, form) != DialogResult.OK) return;
+            string? profile = await Task.Run(services.DiscoverProfile);
+            if (quitting) return;
+            if (profile is not null)
+                await StartAsync(services.CreateGameClient(profile), "Installation saved. Connecting to game telemetry…");
+            else
+                form.SetMessage("Installation saved. No telemetry passphrase found. Enable telemetry in the game, then use Telemetry passphrase → Read game profile again.", Theme.Warning);
+        }
+        finally
+        {
+            prompting = false;
         }
     }
 
@@ -210,6 +237,7 @@ internal sealed class TrayApplication : ApplicationContext
             client.Dispose();
             return;
         }
+        clientRevision++;
         form.SetMessage("Starting the dashboard…", Theme.Muted);
         string? failure = await runtime.StartAsync(client);
         if (quitting) return;

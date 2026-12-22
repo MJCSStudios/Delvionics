@@ -14,6 +14,8 @@ The companion is a Windows notification-area (tray) app. It reads the official S
 
 The PC first checks DELVIONICS_PASSPHRASE, then the running game channel or the LIVE, PTU and EPTU channels under the installation in game-path.txt. The file holds only the installation path. Without it the standard Program Files location is used. The newest valid USER/Client/*/Profiles/default/attributes.xml telemetry entry in the selected channel is read locally. Use **Settings → Telemetry passphrase** after changing channels or regenerating the game credential.
 
+For a custom installation, open **Settings → Star Citizen installation**. Browse to the **StarCitizen** folder containing **LIVE**, **PTU** or **EPTU**, then select **Save**. Delvionics saves the path and immediately tries to load the telemetry passphrase. **Use default**, followed by **Save**, clears the custom path. A readable running game location still takes priority. If no passphrase is found, enable telemetry in the game and select **Telemetry passphrase → Read game profile again**.
+
 ## The Delvionics window
 
 `--hidden` starts in the tray without opening the window. A later normal launch or tray interaction can still open it. To hide an already running window safely, run `MJCS.Delvionics.Companion.exe --hide`; this helper exits with code 0 when signalled, or 2 if no compatible instance is running, and never starts a server. `--quit` stops the running app instead. Automation should use `--hide` rather than `Process.CloseMainWindow()`: Windows Forms treats that external close request as a task-manager close and Delvionics shuts down. Clicking the window's X hides it while keeping the dashboard running.
