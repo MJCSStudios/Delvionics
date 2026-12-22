@@ -166,6 +166,49 @@ public sealed class TrayApplicationTests
         Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
     });
 
+    /// <summary>Saving retries discovery and replaces the client; cancellation leaves discovery and the active client untouched.</summary>
+    [Fact]
+    public void InstallationSaveRetriesDiscoveryAndCancelKeepsCurrentClient() => WinFormsTest.Run(async () =>
+    {
+        int discoveries = 0;
+        int clients = 0;
+        bool cancel = false;
+        TrackingGame original = new();
+        TrackingGame replacement = new();
+        using Fixture fixture = new(new TrayApplicationServices
+        {
+            ShowTrayIcon = false,
+            DiscoverProfile = () => Interlocked.Increment(ref discoveries) == 1 ? "original" : "replacement",
+            CreateGameClient = phrase =>
+            {
+                clients++;
+                Assert.Equal(clients == 1 ? "original" : "replacement", phrase);
+                return clients == 1 ? original : replacement;
+            },
+            ShowGameInstallation = (_, _) => cancel ? DialogResult.Cancel : DialogResult.OK
+        });
+        await fixture.Ready();
+        string token = Assert.Single(fixture.Runtime.Links()).PrivateLink.Split('#')[1];
+        cancel = true;
+        await fixture.Application.ChooseGameInstallationAsync();
+        Assert.Equal(1, discoveries);
+        Assert.Equal(1, clients);
+        Assert.False(original.Disposed);
+        cancel = false;
+        await fixture.Application.ChooseGameInstallationAsync();
+        Assert.Equal(2, discoveries);
+        Assert.Equal(2, clients);
+        Assert.True(original.Disposed);
+        Assert.False(replacement.Disposed);
+        Assert.Equal(token, Assert.Single(fixture.Runtime.Links()).PrivateLink.Split('#')[1]);
+        cancel = true;
+        await fixture.Application.ChooseGameInstallationAsync();
+        Assert.Equal(2, discoveries);
+        Assert.Equal(2, clients);
+        Assert.False(replacement.Disposed);
+        Assert.Equal(ServiceState.Running, fixture.Runtime.Status.Service);
+    });
+
     /// <summary>Manual input is consumed once, and a reentrant request cannot open a second prompt.</summary>
     [Fact]
     public void ManualPromptClearsInputAndPreventsReentrancy() => WinFormsTest.Run(async () =>

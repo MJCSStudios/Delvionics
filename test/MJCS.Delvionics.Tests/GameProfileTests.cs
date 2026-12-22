@@ -277,6 +277,22 @@ public sealed class GameProfileTests
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("delvionics-profile-tests-");
         try { body(directory.FullName); }
-        finally { directory.Delete(true); }
+        finally
+        {
+            // Windows can briefly retain the executable mapping after WaitForExit.
+            // Retry only cleanup of this test's temporary directory; persistent failures still fail the test.
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    directory.Delete(true);
+                    break;
+                }
+                catch (Exception error) when (attempt < 20 && error is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(100);
+                }
+            }
+        }
     }
 }
