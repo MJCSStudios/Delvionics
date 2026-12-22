@@ -40,6 +40,8 @@ public static class CompanionHost
             // Only signal. Never start a server. Exit code 0 when a running copy was asked to quit.
             return SingleInstance.SignalQuit() ? 0 : 2;
         }
+        if (options.Hide)
+            return SingleInstance.SignalHide() ? 0 : 2;
         if (options.AllowFirewall)
         {
             // Elevated helper. Only the rule for this executable and port is touched. Never start a server as administrator.
@@ -64,6 +66,7 @@ public static class CompanionHost
         {
             // Retain the existing device registry, network choice and protected certificate keys.
             string directory = CompanionStorage.Open(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            TrayLifecycleLog.Write(directory, $"startup hidden={options.Hidden}");
             string settings = LanSettings.Source(directory, AppContext.BaseDirectory);
             IPAddress[] addresses = LanSettings.Resolve(options.ListenerArgs, settings, out string? warning);
             // Null locks the network picker while --bind overrides it.

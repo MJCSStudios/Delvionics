@@ -16,6 +16,10 @@ The PC first checks DELVIONICS_PASSPHRASE, then the running game channel or the 
 
 ## The Delvionics window
 
+`--hidden` starts in the tray without opening the window. A later normal launch or tray interaction can still open it. To hide an already running window safely, run `MJCS.Delvionics.Companion.exe --hide`; this helper exits with code 0 when signalled, or 2 if no compatible instance is running, and never starts a server. `--quit` stops the running app instead. Automation should use `--hide` rather than `Process.CloseMainWindow()`: Windows Forms treats that external close request as a task-manager close and Delvionics shuts down. Clicking the window's X hides it while keeping the dashboard running.
+
+Startup mode, show/hide sources, close reasons and shutdown events are recorded in `%LOCALAPPDATA%\MJCS.Delvionics\tray-lifecycle.log`. Entries contain timestamps and process IDs, without credentials or raw command-line arguments. The log rotates after 64 KiB and retains one previous file; logging failures do not interrupt the app.
+
 | Tab | What it shows |
 | --- | --- |
 | Overview | The connection to Star Citizen, the current ship, the browser address with **Copy**, the QR code, and the six-digit pairing code with its countdown and **Generate new code**. When telemetry is off or the passphrase was rejected, the banner offers **Passphrase…**. If the dashboard could not start, it offers **Try again**. |

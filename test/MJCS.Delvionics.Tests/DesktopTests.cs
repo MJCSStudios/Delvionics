@@ -10,6 +10,52 @@ namespace MJCS.Delvionics.Tests;
 [SupportedOSPlatform("windows")]
 public sealed class DesktopTests
 {
+    /// <summary>Lifecycle diagnostics retain bounded history and tolerate unavailable storage.</summary>
+    [Fact]
+    public void LifecycleLogRotatesAndToleratesWriteFailure()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("delvionics-lifecycle-");
+        try
+        {
+            string path = Path.Combine(directory.FullName, "tray-lifecycle.log");
+            File.WriteAllText(path, new string('x', 65537));
+            TrayLifecycleLog.Write(directory.FullName, "startup hidden=True");
+            Assert.Equal(65537, new FileInfo(path + ".previous").Length);
+            Assert.Contains("startup hidden=True", File.ReadAllText(path));
+            Assert.Contains($"pid={Environment.ProcessId}", File.ReadAllText(path));
+            using FileStream locked = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            TrayLifecycleLog.Write(directory.FullName, "hide source=command");
+        }
+        finally { directory.Delete(true); }
+    }
+
+    /// <summary>The hide helper never activates or quits an instance and reports absent listeners.</summary>
+    [Fact]
+    public void HideSignalReachesOnlyRunningInstance()
+    {
+        CompanionOptions options = CompanionOptions.Parse(["--HIDE", "--bind", "127.0.0.1"]);
+        Assert.True(options.Hide);
+        Assert.False(options.Hidden);
+        Assert.False(options.Quit);
+        Assert.Equal(["--bind", "127.0.0.1"], options.ListenerArgs);
+        string name = @"Local\Delvionics.Hide.Tests." + Guid.NewGuid().ToString("N");
+        Assert.False(SingleInstance.SignalHide(name));
+        using (SingleInstance running = SingleInstance.TryAcquire(name)!)
+        {
+            using ManualResetEventSlim hidden = new();
+            using ManualResetEventSlim shown = new();
+            using ManualResetEventSlim quit = new();
+            running.OnHide(hidden.Set);
+            running.OnActivation(shown.Set);
+            running.OnQuit(quit.Set);
+            Assert.True(SingleInstance.SignalHide(name));
+            Assert.True(hidden.Wait(TimeSpan.FromSeconds(5)));
+            Assert.False(shown.IsSet);
+            Assert.False(quit.IsSet);
+        }
+        Assert.False(SingleInstance.SignalHide(name));
+    }
+
     /// <summary>The tray switch is removed before listener validation so --bind keeps its strict rules.</summary>
     [Fact]
     public void ParsesHiddenSwitch()
