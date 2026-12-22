@@ -109,8 +109,12 @@ public sealed class BrandingMigrationTests
         Assert.NotNull(instance);
         using ManualResetEventSlim activated = new();
         using ManualResetEventSlim quit = new();
+        using ManualResetEventSlim hidden = new();
         instance.OnActivation(activated.Set);
         instance.OnQuit(quit.Set);
+        instance.OnHide(hidden.Set);
+        Assert.True(SingleInstance.SignalHide(previous));
+        Assert.True(hidden.Wait(TimeSpan.FromSeconds(5)));
         Assert.True(SingleInstance.SignalExisting(previous));
         Assert.True(activated.Wait(TimeSpan.FromSeconds(5)));
         Assert.True(SingleInstance.SignalQuit(previous));

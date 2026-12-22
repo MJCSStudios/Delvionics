@@ -32,6 +32,7 @@ internal sealed class TrayApplication : ApplicationContext
     private bool balloonOffersPassphrase;
     private bool balloonOffersUpdate;
     private bool quitting;
+    private bool disposed;
     private bool trayHintShown;
     private bool pinIssued;
     private int ticks;
@@ -65,7 +66,8 @@ internal sealed class TrayApplication : ApplicationContext
         form.PassphraseRequested += (_, _) => _ = PromptPassphraseAsync(null);
         form.RetryRequested += (_, _) => _ = InitializeAsync(configured);
         form.StartupToggled += (_, enable) => SetStartup(enable);
-        form.HiddenToTray += (_, _) => ShowTrayHint();
+        form.HiddenToTray += (_, _) => { TrayLifecycleLog.Write(settingsDirectory, "hide source=window-close"); ShowTrayHint(); };
+        form.FormClosing += (_, e) => TrayLifecycleLog.Write(settingsDirectory, $"close reason={e.CloseReason}");
         form.FirewallRequested += (_, _) => _ = AllowFirewallAsync();
         form.NetworkChosen += (_, name) => _ = ApplyNetworkAsync(name);
         form.UpdateCheckRequested += (_, _) => _ = CheckUpdatesAsync(true);
@@ -78,11 +80,11 @@ internal sealed class TrayApplication : ApplicationContext
 
         DeckMenuRenderer.Style(menu);
         ToolStripMenuItem quit = new("Quit Delvionics", null, (_, _) => Quit());
-        ToolStripMenuItem open = new("Open Delvionics", null, (_, _) => ShowWindow()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
-        ToolStripMenuItem update = new("Check for updates…", null, (_, _) => { ShowWindow(); form.OpenUpdates(); _ = CheckUpdatesAsync(true); });
+        ToolStripMenuItem open = new("Open Delvionics", null, (_, _) => ShowWindow("tray-menu")) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) };
+        ToolStripMenuItem update = new("Check for updates…", null, (_, _) => { ShowWindow("updates-menu"); form.OpenUpdates(); _ = CheckUpdatesAsync(true); });
         ToolStripMenuItem code = new("New pairing code", null, (_, _) =>
         {
-            ShowWindow();
+            ShowWindow("pairing-menu");
             if (runtime.Status.Service == ServiceState.Running) form.IssueCode();
         });
         foreach (ToolStripMenuItem item in new[] { open, code, update, quit }) item.Padding = new Padding(6, 5, 6, 5);
@@ -97,17 +99,18 @@ internal sealed class TrayApplication : ApplicationContext
         };
         icon.MouseClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left) ShowWindow();
+            if (e.Button == MouseButtons.Left) ShowWindow("tray-click");
         };
         icon.BalloonTipClicked += (_, _) =>
         {
-            ShowWindow();
+            ShowWindow("balloon-click");
             if (balloonOffersUpdate) { form.OpenUpdates(); balloonOffersUpdate = false; }
             if (balloonOffersPassphrase && runtime.Status.Telemetry is TelemetryState.NeedsPassphrase or TelemetryState.Rejected)
                 _ = PromptPassphraseAsync(null);
         };
 
-        instance.OnActivation(() => ui.Post(_ => ShowWindow(), null));
+        instance.OnActivation(() => ui.Post(_ => ShowWindow("activation"), null));
+        instance.OnHide(() => ui.Post(_ => HideWindow(), null));
         instance.OnQuit(() => ui.Post(_ => Quit(), null));
         timer.Tick += (_, _) => Tick();
         timer.Start();
@@ -131,7 +134,7 @@ internal sealed class TrayApplication : ApplicationContext
     /// <summary>Prefer the environment value, then the game profile. Without either, run with telemetry off.</summary>
     private async Task InitializeAsync(string? configured)
     {
-        if (!hidden) ShowWindow();
+        if (!hidden) ShowWindow("startup");
         string? notice = null;
         if (configured is not null)
         {
@@ -385,14 +388,24 @@ internal sealed class TrayApplication : ApplicationContext
         { form.SetMessage("Could not open the browser. Visit the project's GitHub Releases page.", Theme.Warning); }
     }
 
-    internal void ShowWindow()
+    internal void ShowWindow(string source = "user")
     {
         if (quitting) return;
+        TrayLifecycleLog.Write(settingsDirectory, $"show source={source}");
         form.Show();
         if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal;
         form.Activate();
         form.BringToFront();
         _ = RefreshFirewallAsync();
+    }
+
+    /// <summary>Hide the window while leaving HTTPS and game connections running.</summary>
+    internal void HideWindow()
+    {
+        if (quitting) return;
+        TrayLifecycleLog.Write(settingsDirectory, "hide source=command");
+        form.Hide();
+        ShowTrayHint();
     }
 
     internal void ShowTrayHint()
@@ -444,6 +457,7 @@ internal sealed class TrayApplication : ApplicationContext
     {
         if (quitting) return;
         quitting = true;
+        TrayLifecycleLog.Write(settingsDirectory, "quit");
         timer.Stop();
         updateLifetime.Cancel();
         icon.Visible = false;
@@ -463,8 +477,11 @@ internal sealed class TrayApplication : ApplicationContext
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
+        if (disposed) return;
+        disposed = true;
         if (disposing)
         {
+            TrayLifecycleLog.Write(settingsDirectory, "dispose");
             if (!quitting)
             {
                 quitting = true;

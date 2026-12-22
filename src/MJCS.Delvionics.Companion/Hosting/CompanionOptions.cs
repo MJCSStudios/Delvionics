@@ -7,13 +7,17 @@ namespace MJCS.Delvionics.Companion.Hosting;
 /// <param name="ListenerArgs">Remaining arguments for <see cref="LanSettings.Resolve(string[], string)"/>, such as --bind.</param>
 /// <param name="AllowFirewall">Add the Windows Firewall rule, then exit. Started with administrator rights by the window.</param>
 /// <param name="Quit">Ask the running copy to quit cleanly, then exit. Used by the publish script.</param>
-public sealed record CompanionOptions(bool Hidden, string[] ListenerArgs, bool Quit = false, bool AllowFirewall = false)
+/// <param name="Hide">Hide the running window without starting or stopping the server.</param>
+public sealed record CompanionOptions(bool Hidden, string[] ListenerArgs, bool Quit = false, bool AllowFirewall = false, bool Hide = false)
 {
     /// <summary>Switch written to the Windows sign-in entry.</summary>
     public const string HiddenSwitch = "--hidden";
 
     /// <summary>Switch that stops a running copy, as if Quit Delvionics were selected.</summary>
     public const string QuitSwitch = "--quit";
+
+    /// <summary>Switch that hides an existing window without quitting.</summary>
+    public const string HideSwitch = "--hide";
 
     /// <summary>Switch for the elevated helper that adds the firewall rule.</summary>
     public const string FirewallSwitch = "--allow-firewall";
@@ -24,8 +28,9 @@ public sealed record CompanionOptions(bool Hidden, string[] ListenerArgs, bool Q
 	    bool hidden = args.Any(arg => Is(arg, HiddenSwitch));
         bool quit = args.Any(arg => Is(arg, QuitSwitch));
         bool firewall = args.Any(arg => Is(arg, FirewallSwitch));
-        string[] rest = [.. args.Where(arg => !Is(arg, HiddenSwitch) && !Is(arg, QuitSwitch) && !Is(arg, FirewallSwitch))];
-        return new CompanionOptions(hidden, rest, quit, firewall);
+        bool hide = args.Any(arg => Is(arg, HideSwitch));
+        string[] rest = [.. args.Where(arg => !Is(arg, HiddenSwitch) && !Is(arg, QuitSwitch) && !Is(arg, FirewallSwitch) && !Is(arg, HideSwitch))];
+        return new CompanionOptions(hidden, rest, quit, firewall, hide);
         static bool Is(string arg, string name) => string.Equals(arg, name, StringComparison.OrdinalIgnoreCase);
     }
 }
