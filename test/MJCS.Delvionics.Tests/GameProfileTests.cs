@@ -6,6 +6,23 @@ namespace MJCS.Delvionics.Tests;
 /// <summary>Profile discovery uses isolated installation trees and never reads an operator's live credentials.</summary>
 public sealed class GameProfileTests
 {
+    /// <summary>Saved installations drive discovery, invalid choices preserve the saved path, and reset clears it.</summary>
+    [Fact]
+    public void SavesAndClearsCustomInstallation() => InDirectory(directory =>
+    {
+        string installation = Path.Combine(directory, "Custom StarCitizen");
+        WriteProfile(Path.Combine(installation, "LIVE"), "0", "custom");
+        GameProfile.SaveInstallation(directory, "  " + installation + "  ");
+        Assert.Equal(installation, GameProfile.Installation(directory));
+        Assert.Equal("custom", GameProfile.Discover(directory, () => null, Path.Combine(directory, "unused")));
+        Assert.Throws<ArgumentException>(() => GameProfile.SaveInstallation(directory, "relative"));
+        Assert.Throws<ArgumentException>(() => GameProfile.SaveInstallation(directory, Path.Combine(installation, "LIVE")));
+        Assert.Equal(installation, GameProfile.Installation(directory));
+        GameProfile.SaveInstallation(directory, " ");
+        Assert.Null(GameProfile.Installation(directory));
+        Assert.False(File.Exists(Path.Combine(directory, "game-path.txt")));
+    });
+
     /// <summary>A running channel is authoritative, even when it has no usable passphrase.</summary>
     [Theory]
     [InlineData(true)]

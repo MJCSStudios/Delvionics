@@ -64,6 +64,7 @@ internal sealed class TrayApplication : ApplicationContext
         _ = form.Handle;
         form.QuitRequested += (_, _) => Quit();
         form.PassphraseRequested += (_, _) => _ = PromptPassphraseAsync(null);
+        form.GameInstallationRequested += (_, _) => _ = ChooseGameInstallationAsync();
         form.RetryRequested += (_, _) => _ = InitializeAsync(configured);
         form.StartupToggled += (_, enable) => SetStartup(enable);
         form.HiddenToTray += (_, _) =>
@@ -165,6 +166,28 @@ internal sealed class TrayApplication : ApplicationContext
         {
             balloonOffersPassphrase = true;
             ShowBalloonTip(10000, "MJCS Delvionics", "Running without game telemetry. Click here to enter the passphrase.", ToolTipIcon.Info);
+        }
+    }
+
+    /// <summary>Save the installation override and immediately retry telemetry discovery.</summary>
+    private async Task ChooseGameInstallationAsync()
+    {
+        if (prompting || quitting) return;
+        prompting = true;
+        try
+        {
+            using GameInstallationForm dialog = new(AppContext.BaseDirectory);
+            if (dialog.ShowDialog(form) != DialogResult.OK) return;
+            string? profile = await Task.Run(services.DiscoverProfile);
+            if (quitting) return;
+            if (profile is not null)
+                await StartAsync(services.CreateGameClient(profile), "Installation saved. Connecting to game telemetry…");
+            else
+                form.SetMessage("Installation saved. No telemetry passphrase found. Enable telemetry in the game, then use Telemetry passphrase → Read game profile again.", Theme.Warning);
+        }
+        finally
+        {
+            prompting = false;
         }
     }
 

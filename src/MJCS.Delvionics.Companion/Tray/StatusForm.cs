@@ -103,6 +103,8 @@ internal sealed class StatusForm : Form
 
     /// <summary>The operator asked to supply a telemetry passphrase.</summary>
     internal event EventHandler? PassphraseRequested;
+    /// <summary>The operator wants to choose a custom Star Citizen installation.</summary>
+    internal event EventHandler? GameInstallationRequested;
 
     /// <summary>The operator asked to start the dashboard again after a failure.</summary>
     internal event EventHandler? RetryRequested;
@@ -251,20 +253,22 @@ internal sealed class StatusForm : Form
         Place(connection, networkNote, 20, 99, 400, 48);
 
         DesktopCard advanced = new("Advanced");
-        Place(settings, advanced, 16, 328, 440, 250);
+        Place(settings, advanced, 16, 328, 440, 299);
         DeckButton certificates = new("HTTPS certificates", "ribbon", DeckButtonStyle.Row);
         DeckButton passphrase = new("Telemetry passphrase", "key", DeckButtonStyle.Row);
         DeckButton licences = new("Licences and notices", "document", DeckButtonStyle.Row);
-        DeckButton[] rows = [firewallRow, certificates, passphrase, licences];
+        DeckButton installation = new("Star Citizen installation", "document", DeckButtonStyle.Row);
+        DeckButton[] rows = [firewallRow, certificates, passphrase, installation, licences];
         for (int i = 0; i < rows.Length; i++)
             Place(advanced, rows[i], 12, 49 + i * 49, 416, 45);
         firewallRow.Click += (_, _) => Open(firewallPage);
         certificates.Click += (_, _) => Open(certificatePage);
         passphrase.Click += (_, _) => PassphraseRequested?.Invoke(this, EventArgs.Empty);
+        installation.Click += (_, _) => GameInstallationRequested?.Invoke(this, EventArgs.Empty);
         licences.Click += (_, _) => LicenseForm.Open();
 
         DesktopCard updates = new("About & updates");
-        Place(settings, updates, 16, 590, 440, 302);
+        Place(settings, updates, 16, 639, 440, 302);
         Place(updates, new TextView("Delvionics " + AppVersion.Display, 17, true), 20, 48, 400, 28);
         Place(updates, automaticUpdates, 20, 82, 400, 36);
         Place(updates, new TextView("Optional checks contact GitHub with your IP address and app version. No game data or credentials are sent.",
@@ -809,7 +813,7 @@ internal sealed class StatusForm : Form
     internal void OpenUpdates()
     {
         Open(settings);
-        settings.AutoScrollPosition = new Point(0, 590);
+        settings.AutoScrollPosition = new Point(0, 639);
     }
 
     /// <summary>Show release-check state without re-triggering the opt-in event.</summary>
