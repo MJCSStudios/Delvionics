@@ -66,7 +66,13 @@ internal sealed class TrayApplication : ApplicationContext
         form.PassphraseRequested += (_, _) => _ = PromptPassphraseAsync(null);
         form.RetryRequested += (_, _) => _ = InitializeAsync(configured);
         form.StartupToggled += (_, enable) => SetStartup(enable);
-        form.HiddenToTray += (_, _) => { TrayLifecycleLog.Write(settingsDirectory, "hide source=window-close"); ShowTrayHint(); };
+        form.HiddenToTray += (_, _) =>
+        {
+            // StatusForm cancels user closes before raising the standard FormClosing event.
+            TrayLifecycleLog.Write(settingsDirectory, "close reason=UserClosing");
+            TrayLifecycleLog.Write(settingsDirectory, "hide source=window-close");
+            ShowTrayHint();
+        };
         form.FormClosing += (_, e) => TrayLifecycleLog.Write(settingsDirectory, $"close reason={e.CloseReason}");
         form.FirewallRequested += (_, _) => _ = AllowFirewallAsync();
         form.NetworkChosen += (_, name) => _ = ApplyNetworkAsync(name);

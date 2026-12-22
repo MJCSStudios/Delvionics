@@ -42,6 +42,7 @@ public sealed class TrayApplicationTests
         Assert.Contains("show source=activation", log);
         Assert.Contains("hide source=command", log);
         Assert.Contains("hide source=window-close", log);
+        Assert.Contains("close reason=UserClosing", log);
         fixture.DisposeApplication();
         fixture.Application.Dispose();
         Assert.Equal(ServiceState.Stopped, fixture.Runtime.Status.Service);
