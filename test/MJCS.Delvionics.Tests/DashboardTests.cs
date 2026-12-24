@@ -38,7 +38,7 @@ public sealed class DashboardTests
             Assert.DoesNotContain(parts[2], html);
             Assert.DoesNotContain("PrivatePilot", html);
             Assert.Contains("frame-ancestors 'none'", Assert.Single(page.Headers.GetValues("Content-Security-Policy")));
-            foreach (string asset in new[] { "render.js", "connection.js", "deck.css", "widgets.js", "widgets.css", "layouts.js", "editor.js", "editor.css" })
+            foreach (string asset in new[] { "render.js", "connection.js", "deck.css", "widgets.js", "widgets.css", "mfd.css", "layouts.js", "editor.js", "editor.css" })
             {
                 Assert.Contains(asset, html);
                 Assert.NotEmpty(await http.GetStringAsync(asset));
