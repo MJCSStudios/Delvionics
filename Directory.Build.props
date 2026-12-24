@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>$(MSBuildProjectName)</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.13</Version>
     <!-- Keep NuGet project-reference versions compatible with committed lock files.
          Application assembly/informational versions continue to follow Version. -->
     <PackageVersion>0.1.0</PackageVersion>
