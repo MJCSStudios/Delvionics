@@ -6,6 +6,14 @@ An ASP.NET Core MVC dashboard for Star Citizen. One tray app runs on your gaming
 
 Independent, unofficial project. Neither endorsed nor supported by RSI or Cloud Imperium Games. Review the [developer terms](src/MJCS.Delvionics.Game/Protocol/LICENSE), [notice](src/MJCS.Delvionics.Game/Protocol/NOTICE) and [origin](src/MJCS.Delvionics.Game/Protocol/ORIGIN.txt) before use. Free non-commercial use only. No game assets are included. The app icons are original artwork based on the Delvionics chevron.
 
+### Screenshots
+
+These documentation mockups are rendered from the application with simulated data. They contain no real telemetry, pairing credentials or personal network addresses.
+
+<p align="center"><img src="docs/images/phone.png" alt="Delvionics phone dashboard mockup" width="280"> <img src="docs/images/tray.png" alt="Delvionics Windows tray mockup" width="320"></p>
+
+![Delvionics tablet dashboard mockup](docs/images/tablet.png)
+
 ## Support
 
 [![Leave an optional tip on Ko-fi](https://img.shields.io/badge/Ko--fi-Leave%20an%20optional%20tip-FF5E5B?style=for-the-badge)](https://ko-fi.com/mskurnik)
@@ -15,14 +23,6 @@ If you'd like to support my work, you can leave an optional tip on [Ko-fi](https
 ## Reporting security vulnerabilities
 
 See [SECURITY.md](SECURITY.md) for instructions on reporting vulnerabilities privately through GitHub. Please do not disclose vulnerability details in public issues.
-
-## Screenshots
-
-These documentation mockups are rendered from the application with simulated data. They contain no real telemetry, pairing credentials or personal network addresses.
-
-<p align="center"><img src="docs/images/phone.png" alt="Delvionics phone dashboard mockup" width="280"> <img src="docs/images/tray.png" alt="Delvionics Windows tray mockup" width="320"></p>
-
-![Delvionics tablet dashboard mockup](docs/images/tablet.png)
 
 ## Download
 
