@@ -35,6 +35,23 @@ class CustomButtons {
         'seat',
         'pill',
         'bolt',
+        // Tabler Icons additions for ship systems, mining and salvage.
+        'tower',
+        'cargo',
+        'mine',
+        'flask',
+        'swap',
+        'magnet',
+        'focus',
+        'gimbal',
+        'weapon',
+        'shield',
+        'lock',
+        'missile',
+        'radar',
+        'cooler',
+        'engine',
+        'sensor',
     ];
     // Game action ids are short identifiers. Anything else is dropped on load.
     private readonly ACTION = /^[A-Za-z0-9_.-]{1,100}$/;

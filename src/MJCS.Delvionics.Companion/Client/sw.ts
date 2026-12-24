@@ -3,7 +3,7 @@
 // Telemetry (/state), actions (/action), pairing (/pair), enrollment (/remember, /forget), any request with
 // credentials and every other path go straight to the network and are never stored. The shell holds no secrets.
 const worker = self as unknown as ServiceWorkerGlobalScope;
-const CACHE = 'delvionics-shell-v10';
+const CACHE = 'delvionics-shell-v11';
 const SHELL = [
     '/',
     '/deck.css',
@@ -12,6 +12,7 @@ const SHELL = [
     '/layouts.js',
     '/flight-tools.js',
     '/widgets.css',
+    '/mfd.css',
     '/widgets.js',
     '/app.js',
     '/accessibility.js',

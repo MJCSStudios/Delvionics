@@ -38,6 +38,23 @@
             seat: 'M6 3H10V14H18V18H6ZM6 18V22M18 18V22',
             pill: 'M10.5 3.5A5 5 0 0 1 17.5 10.5L10.5 17.5A5 5 0 0 1 3.5 10.5ZM7 7 14 14',
             bolt: 'M13 2 4 14H11L10 22 20 9H13Z',
+            // Tabler Icons (MIT, tabler.io/icons) outline paths, merged into one path each.
+            tower: 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M16.616 13.924a5 5 0 1 0 -9.23 0 M20.307 15.469a9 9 0 1 0 -16.615 0 M9 21l3 -9l3 9 M10 19h4', // building-broadcast-tower
+            cargo: 'M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5 M12 12l8 -4.5 M12 12l0 9 M12 12l-8 -4.5 M16 5.25l-8 4.5', // package
+            mine: 'M13 8l-9.383 9.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l9.407 -9.385 M9 3h4.586a1 1 0 0 1 .707 .293l6.414 6.414a1 1 0 0 1 .293 .707v4.586a2 2 0 1 1 -4 0v-3l-5 -5h-3a2 2 0 1 1 0 -4', // pick
+            flask: 'M9 3l6 0 M10 9l4 0 M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6', // flask
+            swap: 'M16 3l4 4l-4 4 M10 7l10 0 M8 13l-4 4l4 4 M4 17l9 0', // switch-horizontal
+            magnet: 'M4 13v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a2 2 0 0 0 6 0v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a8 8 0 0 1 -16 0 M4 8l5 0 M15 8l4 0', // magnet
+            focus: 'M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0 M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M12 3l0 2 M3 12l2 0 M12 19l0 2 M19 12l2 0', // focus-2
+            gimbal: 'M18 9l3 3l-3 3 M15 12h6 M6 9l-3 3l3 3 M3 12h6 M9 18l3 3l3 -3 M12 15v6 M15 6l-3 -3l-3 3 M12 3v6', // arrows-move
+            weapon: 'M4 8v-2a2 2 0 0 1 2 -2h2 M4 16v2a2 2 0 0 0 2 2h2 M16 4h2a2 2 0 0 1 2 2v2 M16 20h2a2 2 0 0 0 2 -2v-2 M9 12l6 0 M12 9l0 6', // crosshair
+            shield: 'M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3', // shield
+            lock: 'M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6 M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0 M8 11v-4a4 4 0 1 1 8 0v4', // lock
+            missile: 'M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3 M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3 M14 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', // rocket
+            radar: 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M15.51 15.56a5 5 0 1 0 -3.51 1.44 M18.832 17.86a9 9 0 1 0 -6.832 3.14 M12 12v9', // radar-2
+            cooler: 'M10 4l2 1l2 -1 M12 2v6.5l3 1.72 M17.928 6.268l.134 2.232l1.866 1.232 M20.66 7l-5.629 3.25l.01 3.458 M19.928 14.268l-1.866 1.232l-.134 2.232 M20.66 17l-5.629 -3.25l-2.99 1.738 M14 20l-2 -1l-2 1 M12 22v-6.5l-3 -1.72 M6.072 17.732l-.134 -2.232l-1.866 -1.232 M3.34 17l5.629 -3.25l-.01 -3.458 M4.072 9.732l1.866 -1.232l.134 -2.232 M3.34 7l5.629 3.25l2.99 -1.738', // snowflake
+            engine: 'M3 10v6 M12 5v3 M10 5h4 M5 13h-2 M6 10h2l2 -2h3.382a1 1 0 0 1 .894 .553l1.448 2.894a1 1 0 0 0 .894 .553h1.382v-2h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2v-2h-3v2a1 1 0 0 1 -1 1h-3.465a1 1 0 0 1 -.832 -.445l-1.703 -2.555h-2v-6', // engine
+            sensor: 'M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12 M9 9h6v6h-6l0 -6 M3 10h2 M3 14h2 M10 3v2 M14 3v2 M21 10h-2 M21 14h-2 M14 21v-2 M10 21v-2', // cpu
         };
     const icon = (k: string) =>
         `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
@@ -84,16 +101,16 @@
         ['Radiation', 'radiation', '', 2],
     ];
     // Power groups report on or off only. The game sends no level or distribution.
-    const powerGroups: [string, BooleanKey][] = [
-        ['Power plant', 'powerPlants'],
-        ['Engines', 'powerEngines'],
-        ['Weapons', 'powerWeapons'],
-        ['Coolers', 'powerCoolers'],
-        ['Life support', 'powerLifeSupport'],
-        ['Gravity', 'powerGravity'],
-        ['Sensors', 'powerSensors'],
-        ['Shield gen.', 'powerShieldGenerators'],
-        ['Shield emit.', 'powerShieldEmitters'],
+    const powerGroups: [label: string, key: BooleanKey, icon?: string][] = [
+        ['Power plant', 'powerPlants', 'bolt'],
+        ['Engines', 'powerEngines', 'engine'],
+        ['Weapons', 'powerWeapons', 'weapon'],
+        ['Coolers', 'powerCoolers', 'cooler'],
+        ['Life support', 'powerLifeSupport', 'lungs'],
+        ['Gravity', 'powerGravity', 'gravity'],
+        ['Sensors', 'powerSensors', 'sensor'],
+        ['Shield gen.', 'powerShieldGenerators', 'shield'],
+        ['Shield emit.', 'powerShieldEmitters', 'shield'],
     ];
     const panelLamps: [string, StringKey][] = [
         ['PWR', 'powerLamp'],
@@ -105,10 +122,10 @@
         ['RADR', 'radarLamp'],
     ];
     const intoxication = ['Sober', 'Mildly intoxicated', 'Intoxicated', 'Overdosed'];
-    const lamps: [string, BooleanKey][] = [
-        ['Hit', 'hit'],
-        ['Prox', 'proximity'],
-        ['MSL', 'missile'],
+    const lamps: [label: string, key: BooleanKey, icon?: string][] = [
+        ['Hit', 'hit', 'hazard'],
+        ['Prox', 'proximity', 'radar'],
+        ['MSL', 'missile', 'missile'],
     ];
     const instruments: Reading[] = [
         ['Speed', 'speed', ' m/s'],
@@ -510,7 +527,7 @@
             .map(
                 (label, i) =>
                     `<button class="${i === page ? 'active' : ''}" aria-current="${i === page ? 'page' : 'false'}">
-            ${icon(pageIcons[i])}${label}</button>`,
+            ${icon(pageIcons[i])}<span>${label}</span></button>`,
             )
             .join('');
         document.querySelectorAll<HTMLButtonElement>('nav button').forEach((button, i) => {
