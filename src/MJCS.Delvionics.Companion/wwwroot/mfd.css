@@ -1,0 +1,128 @@
+/* MFD softkey skin: chamfered corners, monospace legends and bracketed page keys.
+   Loaded after deck.css and widgets.css so it reshapes their controls, and before accessibility.css
+   so forced-colour and contrast overrides still win. */
+body {
+  --cut: 10px;
+  --mfd-font: "Consolas", "Cascadia Mono", "Courier New", monospace;
+}
+
+/* Chamfer the top-left and bottom-right corners of every tile-like control. */
+section,
+.key,
+.hud,
+.mode,
+.mini,
+.dw-tile,
+.power .tile,
+dialog button {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* clip-path removes the border along each cut, so redraw the diagonal edges in the border colour. */
+.key::after,
+.mode::after,
+.mini::after,
+.dw-tile::after,
+.power .tile::after,
+dialog button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent calc(var(--cut) * 0.7 - 1px), var(--mfd-edge, var(--line)) 0 calc(var(--cut) * 0.7 + 0.5px), transparent 0) top left / var(--cut) var(--cut) no-repeat,
+    linear-gradient(-45deg, transparent calc(var(--cut) * 0.7 - 1px), var(--mfd-edge, var(--line)) 0 calc(var(--cut) * 0.7 + 0.5px), transparent 0) bottom right / var(--cut) var(--cut) no-repeat;
+}
+
+/* Smaller controls use a smaller cut so the chamfer stays in proportion. */
+.mini,
+dialog button {
+  --cut: 7px;
+}
+
+/* Flat screen-black faces instead of the soft gradient. */
+.dw-tile {
+  background: #0b141a;
+}
+
+/* Legends read like MFD labels. */
+.dw-tile,
+.key,
+.mode,
+.mini,
+.power .tile,
+nav button,
+h2,
+small,
+.tag {
+  font-family: var(--mfd-font);
+}
+
+/* Active softkeys: teal outline and inverse-tinted face. */
+.power .tile.on,
+.dw-tile.on,
+.dw-tile.active,
+.key.on,
+.mode.on,
+.mode.active {
+  --mfd-edge: var(--c);
+  border-color: var(--c);
+  background: #0f2a2b;
+}
+
+/* Saved-layout actions use their own state class and user-selected accent. */
+.dw-action.dw-on {
+  --mfd-edge: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Pressed feedback flashes the face instead of scaling, which suits hardware-style keys. */
+.dw-tile:active,
+.key:active,
+.mode:active,
+.mini:active,
+.power .tile:active {
+  transform: none;
+  background: #17393a;
+}
+
+/* Page keys become bracketed legends; the active page is shown in inverse video. */
+nav .active {
+  background: none;
+  border-color: var(--c);
+}
+nav button span::before { content: "[ "; color: var(--line); }
+nav button span::after { content: " ]"; color: var(--line); }
+nav .active span {
+  background: var(--c);
+  color: #061012;
+  padding: 1px 4px;
+}
+nav .active span::before,
+nav .active span::after {
+  color: #061012;
+}
+
+/* The focus ring would be clipped by the chamfer, so draw it inside the control. */
+section:focus-visible,
+.key:focus-visible,
+.mode:focus-visible,
+.mini:focus-visible,
+.dw-tile:focus-visible,
+.power .tile:focus-visible,
+dialog button:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (forced-colors: active) {
+  nav .active span {
+    background: Highlight;
+    color: HighlightText;
+  }
+  nav .active span::before,
+  nav .active span::after {
+    color: HighlightText;
+  }
+}

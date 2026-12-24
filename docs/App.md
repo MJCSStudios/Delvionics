@@ -4,6 +4,8 @@
 
 MJCS Delvionics runs in your browser. The PC companion serves the MVC page, CSS and plain JavaScript. There is no app store and no cloud account. Where the device trusts the certificate, the same page can be installed as a standalone app. The console is dark in both portrait and landscape.
 
+The dashboard uses MFD-style chamfered controls, monospace legends and bracketed page names. Ship systems, mining and salvage buttons have distinct outline icons; these icons are also available when creating custom buttons. The skin applies to existing saved layouts without changing their contents. Keyboard focus and platform high-contrast colors remain supported, and the public stylesheet is available with the offline app shell.
+
 ## Profiles, alerts and diagnostics
 
 Open the sliders menu to manage **Ship and role profiles**, **Telemetry alerts** and **Connection diagnostics**.

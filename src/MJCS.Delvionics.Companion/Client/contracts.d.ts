@@ -37,9 +37,9 @@ interface WidgetUi {
     readings: Reading[];
     surroundings: Reading[];
     instruments: Reading[];
-    powerGroups: [string, BooleanKey][];
+    powerGroups: [label: string, key: BooleanKey, icon?: string][];
     panelLamps: [string, StringKey][];
-    lamps: [string, BooleanKey][];
+    lamps: [label: string, key: BooleanKey, icon?: string][];
     gauge(index: number): void;
     showInstruments(): void;
     available(name: string): boolean;

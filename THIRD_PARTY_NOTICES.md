@@ -21,6 +21,7 @@ Delvionics adds its own adapter, telemetry presentation, local companion, tray U
 | Component | License | Included license or notices |
 | --- | --- | --- |
 | QRCoder | MIT; copyright Raffael Herrmann and Shane Krueger | [QRCoder license](src/MJCS.Delvionics.Companion/QRCoder-LICENSE.txt) |
+| Tabler Icons (selected outline icon paths in the dashboard) | MIT; copyright Paweł Kuna | [Tabler Icons license](src/MJCS.Delvionics.Companion/Licenses/Tabler-Icons.txt) |
 | Google.Protobuf | BSD 3-Clause; copyright Google Inc. | [Protocol Buffers license](src/MJCS.Delvionics.Companion/Licenses/Google.Protobuf.txt) |
 | gRPC for .NET, including Grpc.Net.Client | Apache License 2.0 | [Apache License 2.0](src/MJCS.Delvionics.Companion/Licenses/Apache-2.0.txt) |
 | Microsoft.Extensions.FileProviders.Embedded and .NET, ASP.NET Core and Windows Desktop components | MIT, with additional third-party notices for bundled components | [.NET license](src/MJCS.Delvionics.Companion/Licenses/DotNet.txt), [.NET third-party notices](src/MJCS.Delvionics.Companion/Licenses/DotNet-ThirdParty.txt), [ASP.NET Core third-party notices](src/MJCS.Delvionics.Companion/Licenses/AspNetCore-ThirdParty.txt) |

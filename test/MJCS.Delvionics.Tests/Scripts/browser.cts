@@ -30,7 +30,7 @@ async function installable(page: Page) {
                 for (const request of await (await caches.open(name)).keys()) paths.push(new URL(request.url).pathname);
             return paths;
         });
-        assert.ok(cached.includes('/deck.css') && cached.includes('/'), cached.join());
+        assert.ok(cached.includes('/deck.css') && cached.includes('/mfd.css') && cached.includes('/'), cached.join());
         for (const secret of ['/state', '/layout', '/action', '/pair', '/remember', '/forget'])
             assert.ok(!cached.includes(secret), `${secret} must never be cached`);
         // Offline: the shell loads from cache, the header says so and every action stays disabled.
@@ -255,6 +255,12 @@ async function layoutEditor(page: Page, width: number) {
     await page.waitForSelector('.dw-grid');
     await page.locator('nav button').nth(6).click();
     await page.waitForSelector('.dw-grid .dw-action:enabled');
+    const activeAction = page.locator('.dw-grid .dw-action.dw-on').first();
+    assert.equal(
+        await activeAction.evaluate((el) => getComputedStyle(el).getPropertyValue('--mfd-edge').trim()),
+        await activeAction.evaluate((el) => getComputedStyle(el).getPropertyValue('--accent').trim()),
+        'active saved-layout chamfers must use the selected tile accent',
+    );
     assert.match((await page.locator('.dw-grid').textContent())!, /Taxi lights/);
     assert.equal(await page.locator('.dw-grid .dw-half').count(), 1);
     const savedHalfHeight = await page.locator('.dw-grid .dw-half').evaluate((el) => el.getBoundingClientRect().height);

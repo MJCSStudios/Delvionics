@@ -50,6 +50,12 @@ export = async function accessibility(page: Page) {
     assert.equal(await settings.evaluate((el) => getComputedStyle(el).transitionDuration), '0s');
     await settings.focus();
     assert.ok(await settings.evaluate((el) => getComputedStyle(el).outlineStyle !== 'none'));
+    const activeLegend = page.locator('nav .active span');
+    assert.notEqual(
+        await activeLegend.evaluate((el) => getComputedStyle(el).color),
+        await activeLegend.evaluate((el) => getComputedStyle(el).backgroundColor),
+        'active MFD page legends must remain readable in forced colors',
+    );
     await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' });
     const original = page.viewportSize()!;
     await page.setViewportSize({ width: 320, height: 844 });
