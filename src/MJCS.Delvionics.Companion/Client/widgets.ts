@@ -66,7 +66,7 @@ function createWidgets() {
         for (const [i, [label, key, unit, decimals]] of [...ui.readings, ...ui.surroundings].entries()) {
             widget(key, label, ['heart', 'thermo', 'gravity', 'wave', 'thermo', 'hazard'][i], number(unit, decimals));
         }
-        for (const [label, key] of ui.powerGroups) widget(key, label, 'bolt', toggle('Off', 'On'));
+        for (const [label, key, icon = 'bolt'] of ui.powerGroups) widget(key, label, icon, toggle('Off', 'On'));
         for (const [label, key] of ui.panelLamps)
             widget(
                 key,
@@ -79,7 +79,7 @@ function createWidgets() {
                 1,
                 { lamp: true },
             );
-        for (const [label, key] of ui.lamps) widget(key, label, 'hazard', toggle('Clear', 'Alert'), 1, { lamp: true });
+        for (const [label, key, icon = 'hazard'] of ui.lamps) widget(key, label, icon, toggle('Clear', 'Alert'), 1, { lamp: true });
         for (const [label, icon, , key] of ui.modes) widget(key!, label, icon);
         for (const key of [
             'ship',
@@ -137,22 +137,22 @@ function createWidgets() {
         for (const [label, icon, key, state, off, on] of [
             ...ui.keys,
             ...ui.modes,
-            ['Request landing', 'ping', 'v_atc_request'],
-            ['Door locks', 'door', 'v_toggle_all_doorlocks'],
-            ['Loading area', 'hull', 'v_atc_loading_area_request'],
-            ['Mining mode', 'hull', 'v_set_mining_mode'],
-            ['Laser type', 'bolt', 'v_toggle_mining_laser_type'],
-            ['Salvage mode', 'qt', 'v_set_salvage_mode'],
-            ['Toggle gimbal', 'cross', 'v_salvage_toggle_gimbal_mode'],
-            ['Reset gimbal', 'cross', 'v_salvage_reset_gimbal'],
-            ['Focus all', 'cross', 'v_salvage_focus_all_heads'],
-            ['Focus left', 'cross', 'v_salvage_focus_left'],
-            ['Focus right', 'cross', 'v_salvage_focus_right'],
+            ['Request landing', 'tower', 'v_atc_request'],
+            ['Door locks', 'lock', 'v_toggle_all_doorlocks'],
+            ['Loading area', 'cargo', 'v_atc_loading_area_request'],
+            ['Mining mode', 'mine', 'v_set_mining_mode'],
+            ['Laser type', 'swap', 'v_toggle_mining_laser_type'],
+            ['Salvage mode', 'magnet', 'v_set_salvage_mode'],
+            ['Toggle gimbal', 'gimbal', 'v_salvage_toggle_gimbal_mode'],
+            ['Reset gimbal', 'gimbal', 'v_salvage_reset_gimbal'],
+            ['Focus all', 'focus', 'v_salvage_focus_all_heads'],
+            ['Focus left', 'focus', 'v_salvage_focus_left'],
+            ['Focus right', 'focus', 'v_salvage_focus_right'],
             ['Helmet', 'helmet', 'toggleEquipHelmet'],
             ['Flashlight', 'lights', 'toggle_flashlight'],
-            ['Shield power', 'system', 'v_power_toggle_shields', 'powerShieldGenerators', 'Off', 'On'],
-            ['Weapon power', 'cross', 'v_power_toggle_weapons', 'powerWeapons', 'Off', 'On'],
-            ...[1, 2, 3].map((i) => ['Consumable ' + i, 'bolt', 'v_mining_use_consumable' + i]),
+            ['Shield power', 'shield', 'v_power_toggle_shields', 'powerShieldGenerators', 'Off', 'On'],
+            ['Weapon power', 'weapon', 'v_power_toggle_weapons', 'powerWeapons', 'Off', 'On'],
+            ...[1, 2, 3].map((i) => ['Consumable ' + i, 'flask', 'v_mining_use_consumable' + i]),
         ]) {
             actions.set(key, {
                 tile: descriptor(key, label, icon, 1, 'action'),

@@ -42,6 +42,7 @@
     <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/LICENSE" LogicalName="license/2 Star Citizen Developer Terms and Licence" />
     <EmbeddedResource Include="../MJCS.Delvionics.Game/Protocol/NOTICE" LogicalName="license/3 Star Citizen protocol notice" />
     <EmbeddedResource Include="QRCoder-LICENSE.txt" LogicalName="license/4 QRCoder" />
+    <EmbeddedResource Include="Licenses/Tabler-Icons.txt" LogicalName="license/4 Tabler Icons" />
     <EmbeddedResource Include="Licenses/Google.Protobuf.txt" LogicalName="license/5 Google.Protobuf" />
     <EmbeddedResource Include="Licenses/Apache-2.0.txt" LogicalName="license/6 gRPC for .NET (Apache License 2.0)" />
     <EmbeddedResource Include="Licenses/DotNet.txt" LogicalName="license/7 .NET, ASP.NET Core and Windows Desktop runtimes" />

@@ -210,7 +210,7 @@ function worker() {
 test('install precaches only the public shell without cookies', async () => {
     const sw = worker();
     await sw.run('install');
-    const keys = [...sw.stores.get('delvionics-shell-v10')!.keys()].sort();
+    const keys = [...sw.stores.get('delvionics-shell-v11')!.keys()].sort();
     assert.deepEqual(keys, [
         '/',
         '/accessibility.css',
@@ -228,6 +228,7 @@ test('install precaches only the public shell without cookies', async () => {
         '/icons/maskable-512.png',
         '/layouts.js',
         '/manifest.webmanifest',
+        '/mfd.css',
         '/render.js',
         '/widgets.css',
         '/widgets.js',
@@ -264,7 +265,7 @@ test('shell is network first, cached on success, served from cache offline', asy
     const sw = worker();
     let event = await sw.run('fetch', { request: sw.request('/deck.css') });
     assert.equal(await (await event.response)!.text(), 'live /deck.css');
-    assert.equal(sw.stores.get('delvionics-shell-v10')!.get('/deck.css'), 'live /deck.css');
+    assert.equal(sw.stores.get('delvionics-shell-v11')!.get('/deck.css'), 'live /deck.css');
     sw.setOffline(true);
     event = await sw.run('fetch', { request: sw.request('/deck.css') });
     assert.equal(await (await event.response)!.text(), 'live /deck.css');
@@ -276,7 +277,7 @@ test('storage failures preserve a successful network response', async () => {
     for (const failure of ['open', 'put'] as const) {
         for (const hasOldCache of [false, true]) {
             const sw = worker();
-            if (hasOldCache) sw.stores.set('delvionics-shell-v10', new Map([['/deck.css', 'old shell']]));
+            if (hasOldCache) sw.stores.set('delvionics-shell-v11', new Map([['/deck.css', 'old shell']]));
             sw.setStorageFailure(failure);
             const event = await sw.run('fetch', { request: sw.request('/deck.css') });
             assert.equal(await (await event.response)!.text(), 'live /deck.css');
@@ -289,7 +290,7 @@ test('failed responses are never cached', async () => {
     sw.setStatus(401);
     const event = await sw.run('fetch', { request: sw.request('/app.js') });
     assert.equal((await event.response)!.status, 401);
-    assert.equal(sw.stores.get('delvionics-shell-v10')!.has('/app.js'), false);
+    assert.equal(sw.stores.get('delvionics-shell-v11')!.has('/app.js'), false);
 });
 
 test('activate removes old Delvionics caches only', async () => {
@@ -297,9 +298,9 @@ test('activate removes old Delvionics caches only', async () => {
     sw.stores.set('stardeck-shell-v1', new Map());
     sw.stores.set('delvionics-shell-v7', new Map());
     sw.stores.set('unrelated', new Map());
-    sw.stores.set('delvionics-shell-v10', new Map());
+    sw.stores.set('delvionics-shell-v11', new Map());
     await sw.run('activate');
-    assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v10', 'unrelated']);
+    assert.deepEqual([...sw.stores.keys()].sort(), ['delvionics-shell-v11', 'unrelated']);
 });
 
 // ---------- Wake lock ----------
